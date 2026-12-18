@@ -72,6 +72,8 @@ class FakeApi:
         if path == "/purchase-orders":
             total = sum(i["qty"] for i in body["items"]) * 18000
             return {"po_id": f"po-{len(self.posts)}", "status": "draft", "total": total}
+        if path == "/reports":
+            return {"report_id": "rep-1", "title": "Laporan Penjualan & Stok 7 Hari", "files": []}
         if path == "/pending-actions":
             self.pa += 1
             return {
@@ -235,3 +237,25 @@ def test_unknown_tool_and_plan_fallback():
         assert "tidak tersedia" in last_user["parts"][0]["functionResponse"]["response"]["error"]
 
     asyncio.run(scenario())
+
+
+def test_report_is_an_artifact_and_nulls_are_ignored():
+    script = [
+        PLAN,
+        # Gemini kadang mengisi argumen opsional dengan null → dianggap tidak diisi (bukan error)
+        call("generate_report", {"period_days": 7, "extra": None}),
+        say("- Temuan: laporan mingguan sudah dibuat."),
+    ]
+    agent, store, _llm, api = make(script)
+
+    async def go():
+        rid = await agent.start(CTX)
+        await settle(agent)
+        return rid
+
+    rid = asyncio.run(go())
+    run = store.runs[rid]
+    assert run["status"] == "completed", run
+    assert api.posts == [("/reports", {"period_days": 7})]
+    final = [s for s in store.steps if s["type"] == "final"][-1]
+    assert {"type": "report", "id": "rep-1", "status": "draft"} in final["output"]["artifacts"]

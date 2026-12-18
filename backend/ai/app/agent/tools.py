@@ -55,6 +55,10 @@ class SalesByAreaArgs(Args):
     period_days: int = Field(30, ge=1, le=90, description="Panjang periode dalam hari")
 
 
+class ReportArgs(Args):
+    period_days: int = Field(7, ge=1, le=90, description="Periode laporan dalam hari (7 = mingguan, 30 = bulanan)")
+
+
 class SuppliersArgs(Args):
     product_id: str | None = Field(None, description="Opsional: hanya supplier yang memasok produk ini")
 
@@ -158,6 +162,10 @@ async def _suppliers(api: InternalApi, a: SuppliersArgs) -> Any:
     return await api.get("/suppliers", {"product_id": a.product_id})
 
 
+async def _report(api: InternalApi, a: ReportArgs) -> Any:
+    return await api.post("/reports", a.model_dump())
+
+
 async def _draft_po(api: InternalApi, a: DraftPoArgs) -> Any:
     return await api.post("/purchase-orders", a.model_dump(exclude_none=True))
 
@@ -256,6 +264,14 @@ TOOLS: dict[str, Tool] = {
             "Buat draf purchase order (status draft, belum dikirim). Harga beli dihitung otomatis dari modal produk.",
             DraftPoArgs,
             _draft_po,
+        ),
+        Tool(
+            "generate_report",
+            "write_safe",
+            "Buat laporan penjualan & stok (PDF + CSV) yang tersimpan di halaman Laporan: KPI vs periode lalu, "
+            "tren harian, produk terlaris, per kategori, dan stok yang perlu perhatian.",
+            ReportArgs,
+            _report,
         ),
         Tool(
             "create_draft_promo",

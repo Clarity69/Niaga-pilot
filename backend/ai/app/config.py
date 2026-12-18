@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     # LLM sebagai otak perencana agent. Nama model diatur lewat env, bukan di-hardcode.
     llm_api_key: str | None = None
     llm_model: str = "gemini-2.5-flash"
+    # Dipakai otomatis saat model utama sibuk (503) atau kuotanya habis (429). Kosongkan untuk mematikan.
+    llm_fallback_model: str | None = "gemini-2.5-flash-lite"
     # Anggaran "thinking" Gemini 2.5 (token). Kosong = bawaan model; 0 = nonaktif (paling cepat).
     llm_thinking_budget: int | None = None
     llm_timeout_s: float = 45.0

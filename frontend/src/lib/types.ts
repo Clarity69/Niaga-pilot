@@ -218,3 +218,25 @@ export interface AgentRunDetail extends AgentRunListItem {
   steps: AgentStep[];
   pending_actions: PendingAction[];
 }
+
+export interface ReportFile {
+  id: string;
+  run_id: string | null;
+  title: string;
+  file_path: string;
+  format: 'pdf' | 'csv';
+  created_at: string;
+  instruction: string | null;
+}
+
+export interface ActivityEntry {
+  id: string;
+  actor_type: 'user' | 'agent';
+  actor_id: string | null;
+  actor_name: string;
+  actor_role: 'owner' | 'staff' | null;
+  run_instruction: string | null;
+  action: string;
+  detail: Record<string, unknown> | null;
+  created_at: string;
+}

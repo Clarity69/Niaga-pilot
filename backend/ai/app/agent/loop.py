@@ -287,7 +287,7 @@ class Agent:
                 )
 
                 if ok and tool.kind == "write_safe":
-                    for key, kind in (("po_id", "po"), ("promo_id", "promo")):
+                    for key, kind in (("po_id", "po"), ("promo_id", "promo"), ("report_id", "report")):
                         if key in output:
                             state["artifacts"].append({"type": kind, "id": output[key], "status": "draft"})
                 if ok and tool.kind == "critical":  # GATE: tunggu keputusan owner

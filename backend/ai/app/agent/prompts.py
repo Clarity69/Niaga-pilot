@@ -51,6 +51,8 @@ Cara kerja:
      (jangan menghitung sendiri; kurangi hanya bila ada batas anggaran); lalu request_send_po untuk setiap draf PO.
    - Produk lambat laku (tidak terjual ≥ 14 hari) → boleh draf promo 10–20% lalu request_apply_promo,
      hanya jika relevan dengan instruksi.
+   - Instruksi meminta laporan/rekap → panggil generate_report (periode sesuai instruksi) dan sebutkan
+     judul laporannya di jawaban akhir; file dapat diunduh di halaman Laporan.
    Alasan di request_ harus memuat angka (stok, minimum, rata-rata laku/hari, total).
 6. Jika pemilik MENOLAK, baca alasannya (mis. batas anggaran), perbarui rencana dengan update_plan, buat
    draf baru yang memenuhi alasan tersebut, lalu ajukan lagi. Jika DISETUJUI, lanjutkan sisa rencana.

@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { HttpError } from './lib/http.js';
 import { agentRouter } from './routes/agent.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { activityRouter } from './routes/activity.js';
 import { approvalsRouter } from './routes/approvals.js';
 import { classificationRouter } from './routes/classification.js';
 import { customersRouter } from './routes/customers.js';
@@ -12,6 +13,7 @@ import { meRouter } from './routes/me.js';
 import { internalRouter } from './routes/internal.js';
 import { productsRouter } from './routes/products.js';
 import { purchaseOrdersRouter } from './routes/purchaseOrders.js';
+import { reportsRouter } from './routes/reports.js';
 import { salesRouter } from './routes/sales.js';
 import { stockMovementsRouter } from './routes/stockMovements.js';
 import { suppliersRouter } from './routes/suppliers.js';
@@ -40,6 +42,8 @@ export function createApp() {
   app.use('/api/analytics', analyticsRouter);
   app.use('/api/agent', agentRouter);
   app.use('/api/approvals', approvalsRouter);
+  app.use('/api/reports', reportsRouter);
+  app.use('/api/activity', activityRouter);
   // Hanya untuk AI service (X-Internal-Token). Tidak perlu CORS karena tidak dipanggil browser.
   app.use('/internal', internalRouter);
 

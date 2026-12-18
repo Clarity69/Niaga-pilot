@@ -286,6 +286,10 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
                     qty = need + hero_end_target[p.name] - p.stock
                     if qty > 0:
                         restock(p, qty, day)
+                    elif qty < 0:
+                        # Arem-arem tidak tahan lama: sisa lama dibuang sehingga stok mengikuti skenario
+                        p.stock += qty
+                        ds.movements.append(movement(p, "out", -qty, "Dibuang (basi)", at(day, 6, 30), staff_id))
                 continue
             if arrival and arrival[0] <= day:
                 restock(p, arrival[1], day)
@@ -509,7 +513,13 @@ def push(ds_factory) -> None:
     sup_by_key = {k: supplier_ids[v[0]] for k, v in SUPPLIERS.items()}
 
     rest = {"Prefer": "return=minimal"}
-    # 2) Reset: hapus bisnis demo (cascade ke semua tabel bisnis)
+    # 2) Reset: hapus file laporan lama di Storage (tidak ikut cascade), lalu bisnis demo (cascade ke tabel bisnis)
+    listed = send("POST", "/storage/v1/object/list/reports", "daftar file laporan",
+                  json={"prefix": DEMO_BUSINESS_ID, "limit": 1000}).json()
+    old_files = [f"{DEMO_BUSINESS_ID}/{f['name']}" for f in listed if f.get("id")]
+    if old_files:
+        send("DELETE", "/storage/v1/object/reports", "hapus file laporan", json={"prefixes": old_files})
+        print(f"  storage reports: {len(old_files)} file lama dihapus")
     send("DELETE", "/rest/v1/businesses", "reset bisnis", params={"id": f"eq.{DEMO_BUSINESS_ID}"}, headers=rest)
 
     def insert(table: str, rows: list[dict]) -> None:
