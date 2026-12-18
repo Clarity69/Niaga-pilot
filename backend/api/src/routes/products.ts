@@ -1,0 +1,166 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { audit } from '../lib/audit.js';
+import { searchTerm, unwrap } from '../lib/db.js';
+import { HttpError } from '../lib/http.js';
+import { supabaseAdmin } from '../lib/supabase.js';
+import { idParam, parse, uuid } from '../lib/validate.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+
+export const productsRouter = Router();
+productsRouter.use(requireAuth);
+
+const PRODUCT_FIELDS =
+  'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
+
+const productInput = z.object({
+  sku: z.string().trim().min(1, 'wajib diisi').max(30),
+  name: z.string().trim().min(2, 'minimal 2 karakter').max(120),
+  category: z.string().trim().min(1, 'wajib diisi').max(60),
+  price: z.number().nonnegative('tidak boleh negatif'),
+  cost: z.number().nonnegative('tidak boleh negatif'),
+  min_stock: z.number().int().nonnegative(),
+  unit: z.string().trim().min(1).max(20).default('pcs'),
+  supplier_id: uuid.nullable().optional(),
+});
+
+/** Pastikan supplier milik usaha yang sama (service role bypass RLS, jadi wajib dicek manual). */
+async function assertSupplier(businessId: string, supplierId: string | null | undefined) {
+  if (!supplierId) return;
+  const { data } = await supabaseAdmin
+    .from('suppliers')
+    .select('id')
+    .eq('id', supplierId)
+    .eq('business_id', businessId)
+    .maybeSingle();
+  if (!data) throw new HttpError(400, 'Supplier tidak ditemukan.');
+}
+
+// GET /api/products?q=&category=&status=all|active|inactive|critical
+productsRouter.get('/', async (req, res) => {
+  const { category, status = 'active' } = req.query as Record<string, string | undefined>;
+  let query = supabaseAdmin
+    .from('products')
+    .select(PRODUCT_FIELDS)
+    .eq('business_id', req.auth!.businessId)
+    .order('name')
+    .limit(500);
+
+  const q = searchTerm(req.query.q);
+  if (q) query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`);
+  if (category) query = query.eq('category', category);
+  if (status === 'active' || status === 'critical') query = query.eq('is_active', true);
+  if (status === 'inactive') query = query.eq('is_active', false);
+
+  let rows = unwrap(await query);
+  // Filter "stok kritis" membandingkan dua kolom (stock ≤ min_stock), dilakukan di sini.
+  if (status === 'critical') rows = rows.filter((p) => p.stock <= p.min_stock);
+  res.json({ data: rows });
+});
+
+productsRouter.get('/:id', async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const product = unwrap(
+    await supabaseAdmin
+      .from('products')
+      .select(PRODUCT_FIELDS)
+      .eq('id', id)
+      .eq('business_id', req.auth!.businessId)
+      .single(),
+    'Produk tidak ditemukan.',
+  );
+  res.json({ data: product });
+});
+
+// Riwayat mutasi stok satu produk (terbaru dulu)
+productsRouter.get('/:id/movements', async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const limit = Math.min(Number(req.query.limit) || 50, 200);
+  const rows = unwrap(
+    await supabaseAdmin
+      .from('stock_movements')
+      .select('id, type, qty, note, created_at, created_by')
+      .eq('product_id', id)
+      .eq('business_id', req.auth!.businessId)
+      .order('created_at', { ascending: false })
+      .limit(limit),
+  );
+  res.json({ data: rows });
+});
+
+// Tambah produk (owner). Stok awal 0; stok diisi lewat mutasi "masuk" agar tercatat riwayatnya.
+productsRouter.post('/', requireRole('owner'), async (req, res) => {
+  const input = parse(productInput, req.body);
+  await assertSupplier(req.auth!.businessId, input.supplier_id);
+  const product = unwrap(
+    await supabaseAdmin
+      .from('products')
+      .insert({ ...input, business_id: req.auth!.businessId, stock: 0 })
+      .select(PRODUCT_FIELDS)
+      .single(),
+  );
+  await audit(req.auth!, 'product.create', {
+    product_id: product.id,
+    sku: product.sku,
+    name: product.name,
+  });
+  res.status(201).json({ data: product });
+});
+
+// Ubah produk (owner). Stok TIDAK bisa diubah di sini — gunakan mutasi stok.
+productsRouter.patch('/:id', requireRole('owner'), async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const input = parse(
+    productInput.partial().extend({ is_active: z.boolean().optional() }).strict(),
+    req.body,
+  );
+  if (Object.keys(input).length === 0)
+    throw new HttpError(400, 'Tidak ada perubahan yang dikirim.');
+  await assertSupplier(req.auth!.businessId, input.supplier_id);
+
+  const before = unwrap(
+    await supabaseAdmin
+      .from('products')
+      .select('price, name')
+      .eq('id', id)
+      .eq('business_id', req.auth!.businessId)
+      .single(),
+    'Produk tidak ditemukan.',
+  );
+  const product = unwrap(
+    await supabaseAdmin
+      .from('products')
+      .update(input)
+      .eq('id', id)
+      .eq('business_id', req.auth!.businessId)
+      .select(PRODUCT_FIELDS)
+      .single(),
+    'Produk tidak ditemukan.',
+  );
+  await audit(req.auth!, 'product.update', {
+    product_id: id,
+    name: product.name,
+    changes: input,
+    ...(input.price !== undefined && input.price !== Number(before.price)
+      ? { old_price: Number(before.price) }
+      : {}),
+  });
+  res.json({ data: product });
+});
+
+// Nonaktifkan produk (owner). Tidak dihapus permanen karena dipakai di riwayat penjualan.
+productsRouter.delete('/:id', requireRole('owner'), async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const product = unwrap(
+    await supabaseAdmin
+      .from('products')
+      .update({ is_active: false })
+      .eq('id', id)
+      .eq('business_id', req.auth!.businessId)
+      .select('id, name')
+      .single(),
+    'Produk tidak ditemukan.',
+  );
+  await audit(req.auth!, 'product.deactivate', { product_id: id, name: product.name });
+  res.json({ data: product });
+});

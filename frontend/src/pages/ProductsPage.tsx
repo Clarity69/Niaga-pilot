@@ -1,24 +1,274 @@
-import { Package, Construction } from 'lucide-react';
+import { History, PackageOpen, Pencil, Plus, Search, ArrowUpDown, PowerOff } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useAuth } from '../auth/useAuth';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { Input, Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
+import { TableSkeleton } from '../components/ui/Skeleton';
+import { useToast } from '../components/ui/toast-context';
+import { Term } from '../components/ui/Term';
+import { MovementHistoryModal } from '../features/products/MovementHistoryModal';
+import { ProductFormModal } from '../features/products/ProductFormModal';
+import { StockBar } from '../features/products/StockBar';
+import { StockMovementModal } from '../features/products/StockMovementModal';
+import { useApi, useDebounced } from '../hooks/useApi';
+import { api } from '../lib/api';
+import { formatRupiah } from '../lib/format';
+import type { Product, Supplier } from '../lib/types';
 
-// Placeholder — isi halaman dibangun pada fase F4.
+type Status = 'active' | 'critical' | 'inactive' | 'all';
+
+const iconBtn =
+  'flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-500 hover:bg-canvas hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600';
+
 export default function ProductsPage() {
+  const { isOwner } = useAuth();
+  const toast = useToast();
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState<Status>('active');
+  const debouncedQ = useDebounced(q);
+
+  const params = new URLSearchParams({ status });
+  if (debouncedQ) params.set('q', debouncedQ);
+  if (category) params.set('category', category);
+  const { data, error, loading, reload } = useApi<{ data: Product[] }>(`/api/products?${params}`);
+  // Daftar kategori & supplier untuk filter dan form (semua produk, tanpa filter)
+  const all = useApi<{ data: Product[] }>('/api/products?status=all');
+  const suppliers = useApi<{ data: Supplier[] }>('/api/suppliers');
+  const categories = useMemo(
+    () => [...new Set((all.data?.data ?? []).map((p) => p.category))].sort(),
+    [all.data],
+  );
+
+  const [editing, setEditing] = useState<Product | null | 'new'>(null);
+  const [moving, setMoving] = useState<Product | null>(null);
+  const [history, setHistory] = useState<Product | null>(null);
+
+  const refresh = () => {
+    reload();
+    all.reload();
+  };
+
+  async function toggleActive(p: Product) {
+    try {
+      if (p.is_active) {
+        if (
+          !window.confirm(
+            `Nonaktifkan "${p.name}"? Produk tidak bisa dijual lagi, tetapi riwayatnya tetap tersimpan.`,
+          )
+        )
+          return;
+        await api(`/api/products/${p.id}`, { method: 'DELETE' });
+        toast.show(`${p.name} dinonaktifkan.`);
+      } else {
+        await api(`/api/products/${p.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_active: true }),
+        });
+        toast.show(`${p.name} diaktifkan kembali.`);
+      }
+      refresh();
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
+  }
+
+  const rows = data?.data ?? [];
+  const criticalCount = (all.data?.data ?? []).filter(
+    (p) => p.is_active && p.stock <= p.min_stock,
+  ).length;
+
   return (
     <>
       <PageHeader
-        title={<>Produk & Stok</>}
-        description={<>Kelola produk, stok, dan riwayat mutasi.</>}
-      />
-      <EmptyState
-        icon={Construction}
-        title="Halaman sedang disiapkan"
-        description={
-          <>
-            <Package size={14} className="inline" aria-hidden /> Fitur ini dibangun pada fase F4.
-          </>
+        title="Produk & Stok"
+        description="Kelola produk, pantau stok terhadap batas minimum, dan catat mutasi stok."
+        actions={
+          isOwner && (
+            <Button icon={<Plus size={18} aria-hidden />} onClick={() => setEditing('new')}>
+              Tambah produk
+            </Button>
+          )
         }
       />
+
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500"
+              aria-hidden
+            />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Cari nama atau kode produk…"
+              aria-label="Cari produk"
+              className="pl-10"
+            />
+          </div>
+          <Select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter kategori"
+            className="md:w-48"
+          >
+            <option value="">Semua kategori</option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as Status)}
+            aria-label="Filter status"
+            className="md:w-48"
+          >
+            <option value="active">Produk aktif</option>
+            <option value="critical">
+              Stok kritis{criticalCount ? ` (${criticalCount})` : ''}
+            </option>
+            <option value="inactive">Nonaktif</option>
+            <option value="all">Semua produk</option>
+          </Select>
+        </div>
+
+        {error && (
+          <div className="p-4">
+            <ErrorBanner message={error} onRetry={reload} />
+          </div>
+        )}
+        {loading && !data && <TableSkeleton />}
+        {!error && data && rows.length === 0 && (
+          <div className="p-4">
+            <EmptyState
+              icon={PackageOpen}
+              title="Tidak ada produk"
+              description="Coba ubah kata kunci atau filter."
+            />
+          </div>
+        )}
+        {!error && rows.length > 0 && (
+          <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
+            <table className="w-full text-sm">
+              <thead className="bg-canvas text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+                <tr>
+                  <th className="px-4 py-3">Produk</th>
+                  <th className="px-4 py-3">Kategori</th>
+                  <th className="px-4 py-3 text-right">Harga</th>
+                  <th className="px-4 py-3">Stok</th>
+                  <th className="px-4 py-3">
+                    <Term>Supplier</Term>
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    <span className="sr-only">Aksi</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.map((p) => (
+                  <tr key={p.id} className={p.is_active ? '' : 'bg-canvas/60 text-ink-500'}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-ink-900">{p.name}</p>
+                      <p className="font-mono text-xs text-ink-500">
+                        {p.sku}
+                        {!p.is_active && (
+                          <span className="ml-2">
+                            <Badge>Nonaktif</Badge>
+                          </span>
+                        )}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-ink-500">{p.category}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(p.price)}</td>
+                    <td className="px-4 py-3">
+                      <StockBar stock={p.stock} min={p.min_stock} unit={p.unit} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {p.supplier ? (
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-ink-900">{p.supplier.name}</span>
+                          {p.supplier.is_local && <Badge tone="primary">Lokal</Badge>}
+                        </div>
+                      ) : (
+                        <span className="text-ink-500">—</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-3">
+                      <div className="flex justify-end">
+                        {p.is_active && (
+                          <button
+                            type="button"
+                            className={iconBtn}
+                            onClick={() => setMoving(p)}
+                            aria-label={`Mutasi stok ${p.name}`}
+                            title="Mutasi stok"
+                          >
+                            <ArrowUpDown size={18} aria-hidden />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={iconBtn}
+                          onClick={() => setHistory(p)}
+                          aria-label={`Riwayat stok ${p.name}`}
+                          title="Riwayat stok"
+                        >
+                          <History size={18} aria-hidden />
+                        </button>
+                        {isOwner && (
+                          <>
+                            <button
+                              type="button"
+                              className={iconBtn}
+                              onClick={() => setEditing(p)}
+                              aria-label={`Ubah ${p.name}`}
+                              title="Ubah produk"
+                            >
+                              <Pencil size={18} aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              className={iconBtn}
+                              onClick={() => void toggleActive(p)}
+                              aria-label={`${p.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`}
+                              title={p.is_active ? 'Nonaktifkan' : 'Aktifkan kembali'}
+                            >
+                              <PowerOff size={18} aria-hidden />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <ProductFormModal
+        open={editing !== null}
+        product={editing === 'new' ? null : editing}
+        categories={categories}
+        suppliers={suppliers.data?.data ?? []}
+        onClose={() => setEditing(null)}
+        onSaved={refresh}
+      />
+      <StockMovementModal
+        product={moving}
+        isOwner={isOwner}
+        onClose={() => setMoving(null)}
+        onSaved={refresh}
+      />
+      <MovementHistoryModal product={history} onClose={() => setHistory(null)} />
     </>
   );
 }

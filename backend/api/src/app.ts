@@ -3,7 +3,13 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError } from './lib/http.js';
+import { customersRouter } from './routes/customers.js';
 import { meRouter } from './routes/me.js';
+import { productsRouter } from './routes/products.js';
+import { purchaseOrdersRouter } from './routes/purchaseOrders.js';
+import { salesRouter } from './routes/sales.js';
+import { stockMovementsRouter } from './routes/stockMovements.js';
+import { suppliersRouter } from './routes/suppliers.js';
 
 // Membuat aplikasi Express. Dipisah dari index.ts agar mudah diuji.
 export function createApp() {
@@ -19,6 +25,12 @@ export function createApp() {
   });
 
   app.use('/api/me', meRouter);
+  app.use('/api/products', productsRouter);
+  app.use('/api/stock-movements', stockMovementsRouter);
+  app.use('/api/sales', salesRouter);
+  app.use('/api/customers', customersRouter);
+  app.use('/api/suppliers', suppliersRouter);
+  app.use('/api/purchase-orders', purchaseOrdersRouter);
 
   // 404 untuk rute yang tidak dikenal
   app.use((_req, res) => {
