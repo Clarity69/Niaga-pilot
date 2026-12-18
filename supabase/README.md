@@ -1,0 +1,32 @@
+# supabase/
+
+## Migrasi (`migrations/`)
+
+| File | Isi |
+|---|---|
+| `20261218000001_schema.sql` | 16 tabel, enum, index, trigger `updated_at` |
+| `20261218000002_rls_realtime_storage.sql` | RLS (frontend hanya SELECT data bisnisnya), Realtime, bucket `reports` |
+| `20261218000003_private_helpers.sql` | Helper RLS dipindah ke schema `private` (tidak diekspos REST) |
+
+Model akses: frontend (`authenticated`) hanya bisa **membaca** data bisnisnya sendiri; semua
+penulisan lewat Express dengan service role. `anon` tidak punya akses tabel.
+
+Menerapkan ke project baru: jalankan file berurutan di SQL Editor Supabase, atau
+`psql "$SUPABASE_DB_URL" -f <file>` untuk setiap file.
+
+## Seed data sintetis (`seed/`)
+
+```bash
+cd supabase/seed
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python generate.py --dry-run   # cek skenario tanpa menyentuh database
+.venv/bin/python generate.py             # reset + isi ulang data demo
+```
+
+Membaca `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari `backend/api/.env`.
+Menjalankan ulang = **reset data demo** (aman, akun demo dipertahankan) — boleh dilakukan
+setelah *freeze* sesuai guidebook.
+
+Skenario demo yang dibangkitkan: 2 produk laris (Amplang, Brownies) kehabisan stok di
+minggu terakhir sehingga omzet 7 hari terakhir turun; 3 produk lambat terjual >3 minggu.
+Semua nama, nomor telepon, dan koordinat adalah fiktif.

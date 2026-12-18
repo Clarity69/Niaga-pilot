@@ -24,3 +24,5 @@ Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperb
 | httpx                     | ai       | HTTP client             | BSD-3-Clause |
 | Ruff                      | ai       | Lint & format           | MIT          |
 | pytest                    | ai       | Test                    | MIT          |
+| Faker | seed | Data sintetis (locale id_ID) | MIT |
+| PostgreSQL / Supabase | db | Database, Auth, Realtime, Storage | PostgreSQL License / Apache-2.0 |

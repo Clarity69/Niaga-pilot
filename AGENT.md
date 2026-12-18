@@ -96,6 +96,8 @@ Semua tabel bisnis punya `business_id` dan RLS aktif.
 
 Aktifkan Realtime untuk `agent_steps`, `agent_runs`, `pending_actions`.
 
+Tambahan terhadap skema minimum (F2): kolom `business_id` juga ada di `stock_movements`, `sale_items`, `po_items`, `agent_steps` (RLS & filter Realtime seragam); `products.supplier_id` (supplier utama, dipakai `get_suppliers`); `agent_runs.error`; `purchase_orders.note/sent_at`; `reports.format` (`pdf`|`csv`). Frontend hanya punya hak SELECT (RLS per bisnis); semua penulisan lewat Express dengan service role. Helper RLS ada di schema `private`. Detail: `supabase/README.md`.
+
 ## 5. AI agent
 
 ### 5.1 Loop
