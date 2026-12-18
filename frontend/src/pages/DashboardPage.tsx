@@ -55,7 +55,7 @@ export default function DashboardPage() {
           </>
         }
         actions={
-          <label className="flex items-center gap-2 text-sm text-ink-500">
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink-500">
             Periode grafik
             <Select
               value={period}

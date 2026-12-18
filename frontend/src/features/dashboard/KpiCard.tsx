@@ -59,10 +59,10 @@ export function KpiCard({
           ) : (
             change !== null && (
               <p
-                className={`flex items-center gap-1 text-xs font-semibold ${up ? 'text-success-600' : down ? 'text-danger-600' : 'text-ink-500'}`}
+                className={`flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-semibold ${up ? 'text-success-600' : down ? 'text-danger-600' : 'text-ink-500'}`}
               >
-                <Trend size={14} aria-hidden />
-                <span className="tabular-nums">
+                <Trend size={14} className="shrink-0" aria-hidden />
+                <span className="whitespace-nowrap tabular-nums">
                   {up ? 'Naik' : down ? 'Turun' : 'Stabil'}{' '}
                   {Math.abs(change).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
                 </span>

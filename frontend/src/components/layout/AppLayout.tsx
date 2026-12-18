@@ -56,7 +56,7 @@ function Logo() {
 function SidebarContent() {
   const { me, signOut } = useAuth();
   return (
-    <div className="flex h-full flex-col gap-6 p-4">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
       <Logo />
       {me && (
         <div className="rounded-xl bg-canvas px-3 py-2">
@@ -65,13 +65,13 @@ function SidebarContent() {
           <p className="text-xs text-ink-500">{me.business.city}</p>
         </div>
       )}
-      <nav aria-label="Navigasi utama" className="flex flex-1 flex-col gap-1">
+      <nav aria-label="Navigasi utama" className="flex flex-1 flex-col gap-0.5">
         {NAV_ITEMS.map((item) => (
           <SideNavLink key={item.to} item={item} />
         ))}
       </nav>
       {me && (
-        <div className="border-t border-border pt-4">
+        <div className="border-t border-border pt-3">
           <div className="flex items-center justify-between gap-2 px-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink-900">{me.user.fullName}</p>

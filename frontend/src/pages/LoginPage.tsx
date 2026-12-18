@@ -100,19 +100,32 @@ export default function LoginPage() {
           <ul className="mt-8 space-y-5 text-white/90">
             {[
               {
+                key: 'plan',
                 icon: ClipboardList,
-                text: 'Beri instruksi biasa, mis. “kenapa penjualan turun?” — agent menyusun rencana.',
+                text: (
+                  <>
+                    Beri instruksi biasa, mis. “kenapa penjualan turun?”, lalu <Term>agent</Term>{' '}
+                    menyusun rencana.
+                  </>
+                ),
               },
               {
+                key: 'tools',
                 icon: Wrench,
-                text: 'Agent membaca data penjualan & stok, lalu menyiapkan draf PO, promo, atau laporan.',
+                text: (
+                  <>
+                    <Term>Agent</Term> membaca data penjualan & stok, lalu menyiapkan draf PO,
+                    promo, atau laporan.
+                  </>
+                ),
               },
               {
+                key: 'gate',
                 icon: Hand,
-                text: 'Aksi penting seperti mengirim PO baru dijalankan setelah Anda setujui.',
+                text: <>Aksi penting seperti mengirim PO baru dijalankan setelah Anda setujui.</>,
               },
             ].map((f) => (
-              <li key={f.text} className="flex gap-3">
+              <li key={f.key} className="flex gap-3">
                 <span className="mt-0.5 shrink-0 rounded-lg bg-white/15 p-1.5 text-accent-500">
                   <f.icon size={18} aria-hidden />
                 </span>
