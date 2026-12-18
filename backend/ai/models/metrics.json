@@ -1,0 +1,334 @@
+{
+  "model_version": "product-classifier-randomforest-20261218",
+  "best_model": "RandomForest",
+  "trained_at": "2026-12-18 11:38 UTC",
+  "sklearn_version": "1.10.0",
+  "dataset": {
+    "n_catalogs": 300,
+    "n_samples": 11208,
+    "label_counts": {
+      "berisiko_habis": 2197,
+      "lambat": 2409,
+      "laris": 1439,
+      "stabil": 5163
+    }
+  },
+  "cv": {
+    "RandomForest": {
+      "mean": 0.9255,
+      "std": 0.0074
+    },
+    "GradientBoosting": {
+      "mean": 0.9199,
+      "std": 0.0092
+    }
+  },
+  "test": {
+    "accuracy": 0.9318,
+    "macro_f1": 0.9257,
+    "per_class": {
+      "laris": {
+        "precision": 0.8627,
+        "recall": 0.9167,
+        "f1-score": 0.8889,
+        "support": 288.0
+      },
+      "stabil": {
+        "precision": 0.9531,
+        "recall": 0.9245,
+        "f1-score": 0.9386,
+        "support": 1033.0
+      },
+      "lambat": {
+        "precision": 0.9462,
+        "recall": 0.9481,
+        "f1-score": 0.9472,
+        "support": 482.0
+      },
+      "berisiko_habis": {
+        "precision": 0.9157,
+        "recall": 0.9408,
+        "f1-score": 0.9281,
+        "support": 439.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        264,
+        18,
+        3,
+        3
+      ],
+      [
+        31,
+        955,
+        16,
+        31
+      ],
+      [
+        3,
+        18,
+        457,
+        4
+      ],
+      [
+        8,
+        11,
+        7,
+        413
+      ]
+    ],
+    "n": 2242
+  },
+  "shifted": {
+    "accuracy": 0.9862,
+    "macro_f1": 0.9858,
+    "per_class": {
+      "laris": {
+        "precision": 0.9643,
+        "recall": 1.0,
+        "f1-score": 0.9818,
+        "support": 459.0
+      },
+      "stabil": {
+        "precision": 0.9935,
+        "recall": 0.9758,
+        "f1-score": 0.9846,
+        "support": 1572.0
+      },
+      "lambat": {
+        "precision": 0.9928,
+        "recall": 0.9907,
+        "f1-score": 0.9917,
+        "support": 969.0
+      },
+      "berisiko_habis": {
+        "precision": 0.9782,
+        "recall": 0.9923,
+        "f1-score": 0.9852,
+        "support": 904.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        459,
+        0,
+        0,
+        0
+      ],
+      [
+        12,
+        1534,
+        6,
+        20
+      ],
+      [
+        0,
+        9,
+        960,
+        0
+      ],
+      [
+        5,
+        1,
+        1,
+        897
+      ]
+    ],
+    "n": 3904
+  },
+  "feature_importance": {
+    "popularity": 0.3546,
+    "stock_ratio": 0.1987,
+    "avg_daily_30": 0.1034,
+    "days_cover": 0.1017,
+    "avg_daily_7": 0.0807,
+    "zero_days_7": 0.0607,
+    "trend_slope": 0.0346,
+    "days_since_last_sale": 0.0326,
+    "daily_cv": 0.0301,
+    "margin": 0.0029
+  },
+  "demo": [
+    {
+      "name": "Amplang Ikan Tenggiri 250 g",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.97
+    },
+    {
+      "name": "Bakpia Keju Isi 15",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Banana Cake",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.84
+    },
+    {
+      "name": "Bolu Gulung Keju",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.88
+    },
+    {
+      "name": "Bolu Pandan",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.91
+    },
+    {
+      "name": "Brownies Panggang Sekat",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.96
+    },
+    {
+      "name": "Cheese Stick 200 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.9
+    },
+    {
+      "name": "Cookies Choco Chip 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.87
+    },
+    {
+      "name": "Dadar Gulung",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.89
+    },
+    {
+      "name": "Donat Gula",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.89
+    },
+    {
+      "name": "Kacang Bawang 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.84
+    },
+    {
+      "name": "Kastengel 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Keripik Pisang Cokelat 200 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Keripik Singkong Balado 200 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.92
+    },
+    {
+      "name": "Kerupuk Ikan Bontang 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.84
+    },
+    {
+      "name": "Klepon Isi 10",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Kue Lapis Legit Premium",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.99
+    },
+    {
+      "name": "Kue Sus Vla",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.75
+    },
+    {
+      "name": "Lemper Ayam",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.96
+    },
+    {
+      "name": "Muffin Cokelat",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.96
+    },
+    {
+      "name": "Nastar 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Onde-onde Wijen",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.84
+    },
+    {
+      "name": "Pastel Sayur",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.96
+    },
+    {
+      "name": "Peyek Kacang 200 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Pie Susu Isi 10",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Pisang Molen",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.92
+    },
+    {
+      "name": "Puding Cokelat Cup",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.91
+    },
+    {
+      "name": "Putri Salju 250 g",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.83
+    },
+    {
+      "name": "Risoles Mayo",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.77
+    },
+    {
+      "name": "Roti Sobek Cokelat",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    }
+  ]
+}

@@ -11,6 +11,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/toast-context';
 import { Term } from '../components/ui/Term';
+import { ClassificationBadge } from '../features/products/ClassificationBadge';
+import { LABEL_META } from '../features/products/classificationMeta';
 import { MovementHistoryModal } from '../features/products/MovementHistoryModal';
 import { ProductFormModal } from '../features/products/ProductFormModal';
 import { StockBar } from '../features/products/StockBar';
@@ -18,7 +20,7 @@ import { StockMovementModal } from '../features/products/StockMovementModal';
 import { useApi, useDebounced } from '../hooks/useApi';
 import { api } from '../lib/api';
 import { formatRupiah } from '../lib/format';
-import type { Product, Supplier } from '../lib/types';
+import type { Product, ProductClassification, ProductLabel, Supplier } from '../lib/types';
 
 type Status = 'active' | 'critical' | 'inactive' | 'all';
 
@@ -40,6 +42,15 @@ export default function ProductsPage() {
   // Daftar kategori & supplier untuk filter dan form (semua produk, tanpa filter)
   const all = useApi<{ data: Product[] }>('/api/products?status=all');
   const suppliers = useApi<{ data: Supplier[] }>('/api/suppliers');
+  // Klasifikasi model dimuat terpisah: tabel tetap tampil walau AI service lambat/tidak tersedia.
+  const classification = useApi<{ data: ProductClassification[]; model_version: string | null }>(
+    '/api/products/classification',
+  );
+  const labels = useMemo(
+    () => new Map((classification.data?.data ?? []).map((c) => [c.product_id, c])),
+    [classification.data],
+  );
+  const [labelFilter, setLabelFilter] = useState<ProductLabel | ''>('');
   const categories = useMemo(
     () => [...new Set((all.data?.data ?? []).map((p) => p.category))].sort(),
     [all.data],
@@ -52,6 +63,7 @@ export default function ProductsPage() {
   const refresh = () => {
     reload();
     all.reload();
+    classification.reload();
   };
 
   async function toggleActive(p: Product) {
@@ -78,7 +90,9 @@ export default function ProductsPage() {
     }
   }
 
-  const rows = data?.data ?? [];
+  const rows = (data?.data ?? []).filter(
+    (p) => !labelFilter || labels.get(p.id)?.label === labelFilter,
+  );
   const criticalCount = (all.data?.data ?? []).filter(
     (p) => p.is_active && p.stock <= p.min_stock,
   ).length;
@@ -137,7 +151,33 @@ export default function ProductsPage() {
             <option value="inactive">Nonaktif</option>
             <option value="all">Semua produk</option>
           </Select>
+          <Select
+            value={labelFilter}
+            onChange={(e) => setLabelFilter(e.target.value as ProductLabel | '')}
+            aria-label="Filter klasifikasi"
+            className="md:w-48"
+            disabled={!classification.data}
+          >
+            <option value="">Semua klasifikasi</option>
+            {(Object.keys(LABEL_META) as ProductLabel[]).map((l) => (
+              <option key={l} value={l}>
+                {LABEL_META[l].text} ({[...labels.values()].filter((c) => c.label === l).length})
+              </option>
+            ))}
+          </Select>
         </div>
+        {classification.error && (
+          <p className="border-b border-border bg-canvas px-4 py-2 text-xs text-ink-500">
+            Klasifikasi produk sementara tidak tersedia: {classification.error}{' '}
+            <button
+              type="button"
+              onClick={classification.reload}
+              className="font-semibold text-primary-600 underline"
+            >
+              Coba lagi
+            </button>
+          </p>
+        )}
 
         {error && (
           <div className="p-4">
@@ -163,6 +203,7 @@ export default function ProductsPage() {
                   <th className="px-4 py-3">Kategori</th>
                   <th className="px-4 py-3 text-right">Harga</th>
                   <th className="px-4 py-3">Stok</th>
+                  <th className="px-4 py-3">Klasifikasi</th>
                   <th className="px-4 py-3">
                     <Term>Supplier</Term>
                   </th>
@@ -189,6 +230,18 @@ export default function ProductsPage() {
                     <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(p.price)}</td>
                     <td className="px-4 py-3">
                       <StockBar stock={p.stock} min={p.min_stock} unit={p.unit} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {labels.get(p.id) ? (
+                        <ClassificationBadge c={labels.get(p.id)!} />
+                      ) : classification.loading ? (
+                        <span
+                          className="inline-block h-6 w-20 animate-pulse rounded-full bg-border"
+                          aria-label="Memuat klasifikasi"
+                        />
+                      ) : (
+                        <span className="text-ink-500">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {p.supplier ? (

@@ -5,7 +5,7 @@ description = "NiagaPilot AI service: agent loop (LLM function calling) + model 
 requires-python = ">=3.11"
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]

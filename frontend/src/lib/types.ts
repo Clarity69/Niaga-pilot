@@ -151,3 +151,12 @@ export interface StockoutRow {
   last_sold_at: string | null;
   status: StockoutStatus;
 }
+
+// ---------- Klasifikasi produk (F6) ----------
+export type ProductLabel = 'laris' | 'stabil' | 'lambat' | 'berisiko_habis';
+export interface ProductClassification {
+  product_id: string;
+  label: ProductLabel;
+  confidence: number;
+  reason: string;
+}

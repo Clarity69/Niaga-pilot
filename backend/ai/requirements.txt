@@ -4,3 +4,7 @@ uvicorn[standard]>=0.30
 pydantic>=2.8
 pydantic-settings>=2.4
 httpx>=0.27
+# Model klasifikasi. scikit-learn di-pin persis karena artefak .joblib terikat versinya.
+scikit-learn==1.10.0
+numpy>=2.0
+joblib>=1.4

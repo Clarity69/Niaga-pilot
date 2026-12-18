@@ -27,6 +27,9 @@ Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperb
 | httpx                     | ai       | HTTP client             | BSD-3-Clause |
 | Ruff                      | ai       | Lint & format           | MIT          |
 | pytest                    | ai       | Test                    | MIT          |
+| scikit-learn | ai | Model klasifikasi produk (RandomForest) | BSD-3-Clause |
+| NumPy | ai | Perhitungan fitur | BSD-3-Clause |
+| joblib | ai | Simpan/muat artefak model | BSD-3-Clause |
 | Faker | seed | Data sintetis (locale id_ID) | MIT |
 | PostgreSQL / Supabase | db | Database, Auth, Realtime, Storage | PostgreSQL License / Apache-2.0 |
 

@@ -19,3 +19,6 @@ dan deployment sendiri. Keduanya hanya berkomunikasi lewat REST API.
 | `supabase/`   | Migrasi & seed          | lihat `supabase/README.md`                                                                                                                       |
 
 Salin `.env.example` menjadi `.env` di tiap app sebelum menjalankan.
+
+Model klasifikasi produk sudah tersimpan di `backend/ai/models/`. Untuk melatih ulang:
+`cd backend/ai && .venv/bin/python -m app.ml.train` (metrik lengkap di `backend/ai/ML_REPORT.md`).

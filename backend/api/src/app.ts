@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError } from './lib/http.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { classificationRouter } from './routes/classification.js';
 import { customersRouter } from './routes/customers.js';
 import { meRouter } from './routes/me.js';
 import { productsRouter } from './routes/products.js';
@@ -26,6 +27,7 @@ export function createApp() {
   });
 
   app.use('/api/me', meRouter);
+  app.use('/api/products/classification', classificationRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/stock-movements', stockMovementsRouter);
   app.use('/api/sales', salesRouter);

@@ -9,8 +9,9 @@
 | `20261218000003_private_helpers.sql`       | Helper RLS dipindah ke schema `private` (tidak diekspos REST)                   |
 | `20261219000004_sales_stock_functions.sql` | `create_sale`, `record_stock_movement`, `effective_price` (atomik, kunci baris) |
 | `20261219000005_analytics_functions.sql`   | `analytics_*` untuk Dashboard, Peta & tool agent (periode rolling, zona WITA)   |
+| `20261220000006_product_sales_series.sql`  | Deret penjualan harian per produk, input model klasifikasi                      |
 
-Fungsi di migrasi 4–5 hanya boleh dipanggil `service_role` (Express).
+Fungsi di migrasi 4–6 hanya boleh dipanggil `service_role` (Express).
 
 Model akses: frontend (`authenticated`) hanya bisa **membaca** data bisnisnya sendiri; semua
 penulisan lewat Express dengan service role. `anon` tidak punya akses tabel.
