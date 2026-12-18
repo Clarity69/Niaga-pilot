@@ -1,10 +1,9 @@
 import { CheckCircle2, Circle, Hand, Loader2, RefreshCw, TriangleAlert } from 'lucide-react';
-import type { AgentRunDetail, PlanStep } from '../../lib/types';
+import type { AgentRunDetail } from '../../lib/types';
+import { planStatuses, type StepStatus } from './planStatus';
 import { TOOL_LABEL } from './toolMeta';
 
-type Status = 'waiting' | 'running' | 'done' | 'error' | 'approval';
-
-const ICON: Record<Status, { icon: typeof Circle; className: string; label: string }> = {
+const ICON: Record<StepStatus, { icon: typeof Circle; className: string; label: string }> = {
   waiting: { icon: Circle, className: 'text-ink-500', label: 'menunggu' },
   running: { icon: Loader2, className: 'animate-spin text-info-600', label: 'berjalan' },
   done: { icon: CheckCircle2, className: 'text-success-600', label: 'selesai' },
@@ -12,28 +11,9 @@ const ICON: Record<Status, { icon: typeof Circle; className: string; label: stri
   approval: { icon: Hand, className: 'text-accent-700', label: 'butuh persetujuan' },
 };
 
-/** Status langkah rencana diturunkan dari langkah tool yang benar-benar dijalankan. */
-function statusOf(step: PlanStep, run: AgentRunDetail): Status {
-  if (run.status === 'completed') return 'done';
-  if (!step.tool) return 'waiting';
-  const calls = run.steps.filter((s) => s.tool_name === step.tool && s.type === 'tool_call');
-  const results = run.steps.filter((s) => s.tool_name === step.tool && s.type === 'tool_result');
-  const waiting = run.steps.some(
-    (s) =>
-      s.type === 'approval_request' &&
-      s.tool_name === step.tool &&
-      run.pending_actions.some(
-        (a) => a.id === s.output?.pending_action_id && a.status === 'pending',
-      ),
-  );
-  if (waiting) return 'approval';
-  if (calls.length > results.length) return 'running';
-  if (results.length) return results.some((r) => r.status === 'ok') ? 'done' : 'error';
-  return 'waiting';
-}
-
 export function PlanPanel({ run }: { run: AgentRunDetail }) {
   const plan = run.plan ?? [];
+  const statuses = planStatuses(run);
   const revisions = run.steps.filter(
     (s) => s.type === 'reasoning' && s.output?.message === 'Rencana diperbarui',
   );
@@ -60,8 +40,8 @@ export function PlanPanel({ run }: { run: AgentRunDetail }) {
         </p>
       ) : (
         <ol className="space-y-2">
-          {plan.map((step) => {
-            const st = statusOf(step, run);
+          {plan.map((step, i) => {
+            const st = statuses[i];
             const I = ICON[st];
             return (
               <li key={`${step.step}-${step.goal}`} className="animate-enter flex gap-3 text-sm">

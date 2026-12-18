@@ -101,6 +101,7 @@ export default function ReportsPage() {
                 value={days}
                 onChange={(e) => setDays(e.target.value)}
                 aria-label="Periode laporan"
+                className="w-44"
               >
                 <option value="7">7 hari terakhir</option>
                 <option value="30">30 hari terakhir</option>

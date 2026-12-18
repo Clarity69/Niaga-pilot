@@ -1,18 +1,19 @@
 import { Bot, History, Lock, Send, Sparkles } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Textarea } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Term } from '../components/ui/Term';
 import { useToast } from '../components/ui/toast-context';
+import { HowItWorks } from '../features/agent/HowItWorks';
 import { PlanPanel } from '../features/agent/PlanPanel';
+import { RunProgress } from '../features/agent/RunProgress';
 import { RunSummary } from '../features/agent/RunSummary';
 import { isActive, RUN_STATUS } from '../features/agent/runStatus';
 import { ToolLog } from '../features/agent/ToolLog';
@@ -35,8 +36,11 @@ export default function AgentPage() {
   const [params, setParams] = useSearchParams();
   const [instruction, setInstruction] = useState(params.get('instruksi') ?? '');
   const [submitting, setSubmitting] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const history = useApi<{ data: AgentRunListItem[] }>('/api/agent/runs?limit=15');
+  const quota = useApi<{ data: { limit: number; remaining: number } }>('/api/agent/quota');
+  const { reload: reloadQuota } = quota;
   const runId = params.get('run') ?? history.data?.data[0]?.id ?? null;
   const detail = useApi<{ data: AgentRunDetail }>(runId ? `/api/agent/runs/${runId}` : null);
   const run = detail.data?.data && detail.data.data.id === runId ? detail.data.data : null;
@@ -81,6 +85,7 @@ export default function AgentPage() {
       setInstruction('');
       setParams({ run: run_id });
       history.reload();
+      reloadQuota();
     } catch (err) {
       toast.show((err as Error).message, 'error');
     } finally {
@@ -104,7 +109,7 @@ export default function AgentPage() {
 
       <div className="grid gap-6 xl:grid-cols-5">
         {/* Kiri 60%: instruksi, ringkasan, persetujuan */}
-        <div className="flex flex-col gap-6 xl:col-span-3">
+        <div className={`flex flex-col gap-6 ${runId ? 'xl:col-span-3' : 'xl:col-span-5'}`}>
           <Card className="p-5">
             <form onSubmit={submit}>
               <label
@@ -115,6 +120,7 @@ export default function AgentPage() {
                 <Term>agent</Term>
               </label>
               <Textarea
+                ref={inputRef}
                 id="instruction"
                 rows={3}
                 value={instruction}
@@ -132,7 +138,10 @@ export default function AgentPage() {
                     key={s}
                     type="button"
                     disabled={!isOwner}
-                    onClick={() => setInstruction(s)}
+                    onClick={() => {
+                      setInstruction(s);
+                      inputRef.current?.focus();
+                    }}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-left text-xs text-ink-900 hover:border-primary-600 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Sparkles size={12} className="text-accent-500" aria-hidden /> {s}
@@ -149,7 +158,22 @@ export default function AgentPage() {
                     Tunggu sampai instruksi sebelumnya selesai.
                   </p>
                 ) : (
-                  <p className="text-xs text-ink-500">Ctrl + Enter untuk mengirim</p>
+                  <p className="text-xs text-ink-500">
+                    Ctrl + Enter untuk mengirim
+                    {quota.data && (
+                      <>
+                        {' · '}
+                        <span
+                          className={
+                            quota.data.data.remaining <= 2 ? 'font-semibold text-danger-600' : ''
+                          }
+                        >
+                          sisa {quota.data.data.remaining} dari {quota.data.data.limit} instruksi
+                          jam ini
+                        </span>
+                      </>
+                    )}
+                  </p>
                 )}
                 <Button
                   type="submit"
@@ -166,13 +190,7 @@ export default function AgentPage() {
           {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
           {detail.error && <ErrorBanner message={detail.error} onRetry={detail.reload} />}
 
-          {!runId && history.data && (
-            <EmptyState
-              icon={Bot}
-              title="Belum ada instruksi"
-              description="Pilih salah satu contoh di atas untuk melihat agent menganalisis data dan menyiapkan tindakan."
-            />
-          )}
+          {!runId && history.data && <HowItWorks />}
 
           {runId && !run && !detail.error && <Skeleton className="h-40 w-full" />}
 
@@ -185,6 +203,7 @@ export default function AgentPage() {
                 </div>
                 <Badge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].text}</Badge>
               </div>
+              <RunProgress run={run} />
               <RunSummary run={run} />
               {run.pending_actions.length > 0 && (
                 <section aria-labelledby="actions-title" className="flex flex-col gap-4">
@@ -198,53 +217,52 @@ export default function AgentPage() {
               )}
             </>
           )}
+        </div>
 
-          {history.data && history.data.data.length > 0 && (
-            <Card className="p-5">
-              <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink-900">
-                <History size={18} aria-hidden /> Riwayat instruksi
-              </h2>
-              <ul className="divide-y divide-border">
-                {history.data.data.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => setParams({ run: r.id })}
-                      aria-current={r.id === runId ? 'true' : undefined}
-                      className={`flex min-h-11 w-full items-center gap-3 px-2 py-2 text-left text-sm hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
-                        r.id === runId ? 'bg-primary-50' : ''
-                      }`}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-ink-900">{r.instruction}</span>
-                        <span className="text-xs text-ink-500">{formatDateTime(r.created_at)}</span>
-                      </span>
-                      <Badge tone={RUN_STATUS[r.status].tone}>{RUN_STATUS[r.status].text}</Badge>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+        {/* Kanan 40%: timeline eksekusi (di ponsel tampil setelah hasil, sebelum riwayat) */}
+        {runId && (
+          <div className="xl:col-span-2">
+            <Card className="flex flex-col gap-6 p-5 xl:sticky xl:top-6">
+              {run ? (
+                <>
+                  <PlanPanel run={run} />
+                  <ToolLog run={run} />
+                </>
+              ) : (
+                <Skeleton className="h-40 w-full" />
+              )}
             </Card>
-          )}
-        </div>
-
-        {/* Kanan 40%: timeline eksekusi */}
-        <div className="xl:col-span-2">
-          <Card className="flex flex-col gap-6 p-5 xl:sticky xl:top-6">
-            {run ? (
-              <>
-                <PlanPanel run={run} />
-                <ToolLog run={run} />
-              </>
-            ) : (
-              <p className="text-sm text-ink-500">
-                Rencana dan log <Term>tool</Term> akan tampil di sini saat <Term>agent</Term>{' '}
-                bekerja.
-              </p>
-            )}
-          </Card>
-        </div>
+          </div>
+        )}
       </div>
+
+      {history.data && history.data.data.length > 0 && (
+        <Card className="mt-6 p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink-900">
+            <History size={18} aria-hidden /> Riwayat instruksi
+          </h2>
+          <ul className="divide-y divide-border">
+            {history.data.data.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => setParams({ run: r.id })}
+                  aria-current={r.id === runId ? 'true' : undefined}
+                  className={`flex min-h-11 w-full items-center gap-3 px-2 py-2 text-left text-sm hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
+                    r.id === runId ? 'bg-primary-50' : ''
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-ink-900">{r.instruction}</span>
+                    <span className="text-xs text-ink-500">{formatDateTime(r.created_at)}</span>
+                  </span>
+                  <Badge tone={RUN_STATUS[r.status].tone}>{RUN_STATUS[r.status].text}</Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </>
   );
 }

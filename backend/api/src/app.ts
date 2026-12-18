@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError } from './lib/http.js';
+import { rateLimit } from './lib/rateLimit.js';
 import { agentRouter } from './routes/agent.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { activityRouter } from './routes/activity.js';
@@ -26,6 +27,18 @@ export function createApp() {
   // Frontend berada di origin lain (decoupled), jadi CORS dibatasi ke origin yang terdaftar saja.
   app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: '1mb' }));
+  // Di belakang proxy hosting, IP klien ada di X-Forwarded-For
+  if (config.NODE_ENV === 'production') app.set('trust proxy', 1);
+  // Batas umum per IP untuk API publik
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60_000,
+      max: 300,
+      key: (req) => req.ip ?? 'unknown',
+      message: 'Terlalu banyak permintaan. Coba lagi dalam satu menit.',
+    }),
+  );
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'api' });

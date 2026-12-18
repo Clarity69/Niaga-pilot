@@ -8,7 +8,6 @@ import {
   UserCheck,
   UserX,
 } from 'lucide-react';
-import { formatNumber } from '../../lib/format';
 import type { AgentRunDetail, AgentStep } from '../../lib/types';
 import { briefInput, briefOutput, TOOL_LABEL } from './toolMeta';
 
@@ -67,7 +66,10 @@ function ToolItem({ call, result }: { call: AgentStep; result: AgentStep | null 
               <code className="font-mono text-xs text-ink-500">{tool}</code>
               {result?.duration_ms != null && (
                 <span className="ml-auto text-xs tabular-nums text-ink-500">
-                  {formatNumber(Math.round(result.duration_ms / 100) / 10)} dtk
+                  {(result.duration_ms / 1000).toLocaleString('id-ID', {
+                    maximumFractionDigits: 1,
+                  })}{' '}
+                  dtk
                 </span>
               )}
             </p>

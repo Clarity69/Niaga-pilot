@@ -7,6 +7,7 @@ import { Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
 import { AskAgentCard } from '../features/dashboard/AskAgentCard';
+import { AttentionCard } from '../features/dashboard/AttentionCard';
 import { CategoryDonut } from '../features/dashboard/CategoryDonut';
 import { ChartCard } from '../features/dashboard/ChartCard';
 import { CriticalStockList } from '../features/dashboard/CriticalStockList';
@@ -76,6 +77,8 @@ export default function DashboardPage() {
           <ErrorBanner message={summary.error} onRetry={summary.reload} />
         </div>
       )}
+      {!summary.error && <AttentionCard summary={s} stock={stockout.data?.data} />}
+
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           icon={Wallet}

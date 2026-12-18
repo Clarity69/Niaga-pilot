@@ -48,6 +48,12 @@ const ARTIFACT: Record<string, { label: string; to: string; icon: typeof FileTex
   report: { label: 'Laporan', to: '/laporan', icon: FileText },
 };
 
+/** Alasan terbaru yang ditulis agent saat mengajukan aksi (berisi temuan dengan angka). */
+function latestReason(run: AgentRunDetail): string | null {
+  const pending = run.pending_actions.filter((a) => a.status === 'pending');
+  return pending.at(-1)?.reason_from_agent ?? null;
+}
+
 export function RunSummary({ run }: { run: AgentRunDetail }) {
   const final = run.steps.findLast((s) => s.type === 'final');
   // Satu chip per jenis artefak, dengan jumlahnya
@@ -71,6 +77,9 @@ export function RunSummary({ run }: { run: AgentRunDetail }) {
     );
   } else if (run.summary) {
     body = <SummaryText text={run.summary} />;
+  } else if (run.status === 'awaiting_approval' && latestReason(run)) {
+    // Di gerbang persetujuan belum ada ringkasan akhir: tampilkan alasan agent mengajukan aksi
+    body = <p className="text-sm leading-relaxed text-ink-900">{latestReason(run)}</p>;
   } else {
     body = <p className="text-sm text-ink-500">Belum ada ringkasan.</p>;
   }

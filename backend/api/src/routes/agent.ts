@@ -6,10 +6,40 @@ import { unwrap } from '../lib/db.js';
 import { HttpError } from '../lib/http.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { idParam, parse } from '../lib/validate.js';
+import { config } from '../config.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 export const agentRouter = Router();
 agentRouter.use(requireAuth);
+
+/** Pemakaian kuota instruksi agent dalam 60 menit terakhir (dihitung dari database). */
+async function agentQuota(businessId: string) {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const rows = unwrap(
+    await supabaseAdmin
+      .from('agent_runs')
+      .select('created_at')
+      .eq('business_id', businessId)
+      .gte('created_at', since)
+      .order('created_at', { ascending: true }),
+  );
+  const limit = config.AGENT_RUNS_PER_HOUR;
+  const used = rows.length;
+  // Slot berikutnya terbuka saat run tertua di jendela berumur 60 menit
+  const resetAt =
+    used >= limit ? new Date(new Date(rows[used - limit].created_at).getTime() + 3600_000) : null;
+  return {
+    limit,
+    used,
+    remaining: Math.max(0, limit - used),
+    reset_at: resetAt?.toISOString() ?? null,
+  };
+}
+
+// GET /api/agent/quota → sisa instruksi jam ini (ditampilkan di Agent Workspace)
+agentRouter.get('/quota', async (req, res) => {
+  res.json({ data: await agentQuota(req.auth!.businessId) });
+});
 
 const RUN_FIELDS = 'id, instruction, status, plan, summary, error, user_id, created_at, updated_at';
 
@@ -41,6 +71,19 @@ agentRouter.post('/runs', requireRole('owner'), async (req, res) => {
       409,
       'Agent masih mengerjakan instruksi sebelumnya. Tunggu sampai selesai.',
     );
+
+  const quota = await agentQuota(auth.businessId);
+  if (quota.remaining === 0) {
+    const at = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Makassar',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(quota.reset_at!));
+    throw new HttpError(
+      429,
+      `Batas ${quota.limit} instruksi per jam tercapai. Coba lagi sekitar pukul ${at} WITA.`,
+    );
+  }
 
   const business = unwrap(
     await supabaseAdmin.from('businesses').select('name, city').eq('id', auth.businessId).single(),

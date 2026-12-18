@@ -6,6 +6,7 @@ import { HttpError } from '../lib/http.js';
 import { generateReport } from '../lib/reports.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { idParam, parse } from '../lib/validate.js';
+import { rateLimit } from '../lib/rateLimit.js';
 import { requireAuth } from '../middleware/auth.js';
 
 /**
@@ -35,7 +36,15 @@ reportsRouter.get('/', async (req, res) => {
 });
 
 // POST /api/reports { period_days } → buat PDF + CSV sekarang
-reportsRouter.post('/', async (req, res) => {
+// Membuat PDF cukup berat: batasi 10 laporan per 10 menit per usaha
+const reportLimit = rateLimit({
+  windowMs: 10 * 60_000,
+  max: 10,
+  key: (req) => req.auth!.businessId,
+  message: 'Terlalu banyak laporan dibuat. Coba lagi beberapa menit lagi.',
+});
+
+reportsRouter.post('/', reportLimit, async (req, res) => {
   const body = parse(
     z.object({ period_days: z.union([z.literal(7), z.literal(30), z.literal(90)]) }),
     req.body,

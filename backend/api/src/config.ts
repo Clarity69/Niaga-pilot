@@ -12,6 +12,8 @@ const schema = z.object({
   AI_SERVICE_URL: z.url().default('http://localhost:8000'),
   INTERNAL_TOKEN: z.string().min(16).optional(),
   SUPPLIER_WEBHOOK_DEFAULT: z.url().optional(),
+  // Batas instruksi agent per usaha per jam (melindungi kuota LLM pada akun demo publik).
+  AGENT_RUNS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(12),
 });
 
 const parsed = schema.safeParse(process.env);
