@@ -12,7 +12,7 @@ CTX = {
     "business_id": "biz-1",
     "user_id": "user-1",
     "user_name": "Sari",
-    "business_name": "Toko Kue Bu Sari",
+    "business_name": "Hugo Rumah Arem Arem",
     "business_city": "Bontang",
     "instruction": "Kenapa penjualan minggu ini turun?",
 }

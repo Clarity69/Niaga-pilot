@@ -21,11 +21,31 @@ penulisan lewat Express dengan service role. `anon` tidak punya akses tabel.
 Menerapkan ke project baru: jalankan file berurutan di SQL Editor Supabase, atau
 `psql "$SUPABASE_DB_URL" -f <file>` untuk setiap file.
 
-## Seed data sintetis (`seed/`)
+## Seed data demo (`seed/`)
+
+Data demo berbasis **data asli Hugo Rumah Arem Arem (Bontang)**, dipakai dengan izin pemilik usaha:
+
+| Jenis                                | Isi                                                                                                                                                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Asli** (`seed/data/hugo_pos.json`) | Katalog 27 produk, harga jual, harga modal minuman, dan 155 transaksi kasir 1–14 Des 2026 (toko tutup hari Minggu). Diekstrak dari backup aplikasi kasir NEXPOS.                                  |
+| **Dilengkapi**                       | Kategori yang kosong, perbaikan ejaan nama produk (mis. _Coffe_ → _Coffee_), SKU yang hilang, harga modal arem-arem & camilan yang tercatat 0, satuan, stok minimum, 3 _supplier_, 150 pelanggan. |
+| **Sintetis**                         | Riwayat sebelum data asli (total 90 hari) dan hari-hari setelahnya, dibangkitkan dari keranjang belanja & jam ramai asli, plus skenario demo.                                                     |
+
+Transaksi asli digeser per **minggu utuh** agar selalu berada di 7–14 hari terakhir saat _seed_
+dijalankan (hari dalam seminggu tetap sama).
+
+Skenario demo: 2 arem-arem terlaris (Ayam Gurih, Tuna Pedas) kehabisan stok beberapa hari
+terakhir karena kiriman mitra terlambat, sehingga omzet 7 hari terakhir turun; minuman yang
+dulu laku kini jarang/tidak terjual (sesuai data asli).
+
+**Privasi:** data pribadi di backup (nama & PIN pengguna kasir, alamat, telepon, pesan struk)
+tidak diekstrak. Backup aslinya tidak pernah di-_commit_ (`*.nexpos/` ada di `.gitignore`).
+Pelanggan, kontak _supplier_, dan akun demo adalah fiktif (Faker `id_ID`).
 
 ```bash
 cd supabase/seed
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3 extract_nexpos.py ../../NEXPOS_backup_xxx.nexpos   # (sekali) perbarui data/hugo_pos.json
 .venv/bin/python generate.py --dry-run   # cek skenario tanpa menyentuh database
 .venv/bin/python generate.py             # reset + isi ulang data demo
 ```
@@ -33,7 +53,3 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 Membaca `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari `backend/api/.env`.
 Menjalankan ulang = **reset data demo** (aman, akun demo dipertahankan) — boleh dilakukan
 setelah _freeze_ sesuai guidebook.
-
-Skenario demo yang dibangkitkan: 2 produk laris (Amplang, Brownies) kehabisan stok di
-minggu terakhir sehingga omzet 7 hari terakhir turun; 3 produk lambat terjual >3 minggu.
-Semua nama, nomor telepon, dan koordinat adalah fiktif.

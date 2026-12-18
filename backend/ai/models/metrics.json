@@ -1,7 +1,7 @@
 {
   "model_version": "product-classifier-randomforest-20261218",
   "best_model": "RandomForest",
-  "trained_at": "2026-12-18 11:38 UTC",
+  "trained_at": "2026-12-18 13:15 UTC",
   "sklearn_version": "1.10.0",
   "dataset": {
     "n_catalogs": 300,
@@ -151,184 +151,166 @@
   },
   "demo": [
     {
-      "name": "Amplang Ikan Tenggiri 250 g",
-      "rule": "berisiko_habis",
-      "model": "berisiko_habis",
-      "confidence": 0.97
-    },
-    {
-      "name": "Bakpia Keju Isi 15",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.98
-    },
-    {
-      "name": "Banana Cake",
+      "name": "Air Mineral",
       "rule": "stabil",
       "model": "stabil",
-      "confidence": 0.84
-    },
-    {
-      "name": "Bolu Gulung Keju",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.88
-    },
-    {
-      "name": "Bolu Pandan",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.91
-    },
-    {
-      "name": "Brownies Panggang Sekat",
-      "rule": "berisiko_habis",
-      "model": "berisiko_habis",
-      "confidence": 0.96
-    },
-    {
-      "name": "Cheese Stick 200 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.9
-    },
-    {
-      "name": "Cookies Choco Chip 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.87
-    },
-    {
-      "name": "Dadar Gulung",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.89
-    },
-    {
-      "name": "Donat Gula",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.89
-    },
-    {
-      "name": "Kacang Bawang 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.84
-    },
-    {
-      "name": "Kastengel 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.89
-    },
-    {
-      "name": "Keripik Pisang Cokelat 200 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.89
-    },
-    {
-      "name": "Keripik Singkong Balado 200 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.92
-    },
-    {
-      "name": "Kerupuk Ikan Bontang 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.84
-    },
-    {
-      "name": "Klepon Isi 10",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.89
-    },
-    {
-      "name": "Kue Lapis Legit Premium",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.99
-    },
-    {
-      "name": "Kue Sus Vla",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.75
-    },
-    {
-      "name": "Lemper Ayam",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.96
-    },
-    {
-      "name": "Muffin Cokelat",
-      "rule": "berisiko_habis",
-      "model": "berisiko_habis",
-      "confidence": 0.96
-    },
-    {
-      "name": "Nastar 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.89
-    },
-    {
-      "name": "Onde-onde Wijen",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.84
-    },
-    {
-      "name": "Pastel Sayur",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.96
-    },
-    {
-      "name": "Peyek Kacang 200 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.89
-    },
-    {
-      "name": "Pie Susu Isi 10",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.98
-    },
-    {
-      "name": "Pisang Molen",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.92
-    },
-    {
-      "name": "Puding Cokelat Cup",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.91
-    },
-    {
-      "name": "Putri Salju 250 g",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.83
-    },
-    {
-      "name": "Risoles Mayo",
-      "rule": "laris",
-      "model": "laris",
       "confidence": 0.77
     },
     {
-      "name": "Roti Sobek Cokelat",
+      "name": "Americano",
       "rule": "stabil",
       "model": "stabil",
+      "confidence": 0.79
+    },
+    {
+      "name": "Arem Ayam Gurih",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.96
+    },
+    {
+      "name": "Arem Bukhari",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.95
+    },
+    {
+      "name": "Arem Daging Kreni",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.95
+    },
+    {
+      "name": "Arem Hati Sapi",
+      "rule": "laris",
+      "model": "laris",
+      "confidence": 0.69
+    },
+    {
+      "name": "Arem Mie",
+      "rule": "laris",
+      "model": "laris",
       "confidence": 0.89
+    },
+    {
+      "name": "Arem Tuna Pedas",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.95
+    },
+    {
+      "name": "Aren Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.96
+    },
+    {
+      "name": "Butterscotch Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Butterscotch Sea Salt Caramel",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.97
+    },
+    {
+      "name": "Caramel Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.97
+    },
+    {
+      "name": "Choco Latte",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Hazelnut Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Hugo Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Hugo Latte",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.76
+    },
+    {
+      "name": "Jasmine Tea",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.74
+    },
+    {
+      "name": "Leci Tea",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Lemon Tea",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Matcha Latte",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Pandan Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
+    },
+    {
+      "name": "Pistachio Coffee",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Red Velvet",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.96
+    },
+    {
+      "name": "Snack Box",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.76
+    },
+    {
+      "name": "Tahu Kribo",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.92
+    },
+    {
+      "name": "Taro Latte",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.93
+    },
+    {
+      "name": "Thai Tea",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.95
     }
   ]
 }

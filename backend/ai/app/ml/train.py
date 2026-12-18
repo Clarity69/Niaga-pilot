@@ -206,7 +206,7 @@ def write_report(m: dict) -> None:
         agree = sum(d["rule"] == d["model"] for d in m["demo"])
         lines += [
             "",
-            "## Pemeriksaan pada data demo (Toko Kue Bu Sari)",
+            "## Pemeriksaan pada data demo (Hugo Rumah Arem Arem)",
             "",
             f"Prediksi model sama dengan aturan pada **{agree} dari {len(m['demo'])}** produk demo "
             "(data demo dibuat oleh generator terpisah, `supabase/seed/generate.py`).",

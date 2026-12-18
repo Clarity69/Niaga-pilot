@@ -5,7 +5,7 @@ import { Term } from '../../components/ui/Term';
 type Any = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
 
-/** Judul ringkas kartu, mis. "Kirim PO ke UD Amplang Pesisir Bontang (supplier lokal)". */
+/** Judul ringkas kartu, mis. "Kirim PO ke Dapur Mitra Arem-Arem Bontang (supplier lokal)". */
 export function ActionTitle({ action: a }: { action: PendingAction }) {
   const p = a.payload as Any;
   switch (a.action_type) {

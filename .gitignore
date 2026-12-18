@@ -20,3 +20,7 @@ build/
 .pytest_cache/
 *.log
 supabase/.temp/
+
+# Backup POS asli (berisi data pribadi: nama, telepon, alamat, hash PIN) — jangan pernah di-commit
+*.nexpos/
+*.sqlite

@@ -1,6 +1,6 @@
 # Laporan Model Klasifikasi Produk
 
-_Dibuat otomatis oleh `python -m app.ml.train` pada 2026-12-18 11:38 UTC. scikit-learn 1.10.0._
+_Dibuat otomatis oleh `python -m app.ml.train` pada 2026-12-18 13:15 UTC. scikit-learn 1.10.0._
 
 > **Catatan kejujuran:** seluruh data latih dan uji adalah **data sintetis**. Label dibuat dari aturan bisnis yang ditambah noise, sehingga metrik di bawah mengukur seberapa baik model meniru aturan tersebut, **bukan** akurasi terhadap perilaku pasar sungguhan. Validasi dengan data dan penilaian pemilik UMKM nyata diperlukan sebelum dipakai di luar demo.
 
@@ -103,42 +103,39 @@ Batas atas akurasi pada data uji pertama ±97% karena 3% labelnya sengaja dibali
 | `daily_cv` | 0.030 |
 | `margin` | 0.003 |
 
-## Pemeriksaan pada data demo (Toko Kue Bu Sari)
+## Pemeriksaan pada data demo (Hugo Rumah Arem Arem)
 
-Prediksi model sama dengan aturan pada **30 dari 30** produk demo (data demo dibuat oleh generator terpisah, `supabase/seed/generate.py`).
+Prediksi model sama dengan aturan pada **27 dari 27** produk demo (data demo dibuat oleh generator terpisah, `supabase/seed/generate.py`).
 
 | Produk | Aturan | Model | Keyakinan |
 | --- | --- | --- | --- |
-| Dadar Gulung | `laris` | `laris` | 0.89 |
-| Donat Gula | `laris` | `laris` | 0.89 |
-| Kue Sus Vla | `laris` | `laris` | 0.75 |
-| Lemper Ayam | `laris` | `laris` | 0.96 |
-| Onde-onde Wijen | `laris` | `laris` | 0.84 |
-| Pastel Sayur | `laris` | `laris` | 0.96 |
-| Pisang Molen | `laris` | `laris` | 0.92 |
-| Risoles Mayo | `laris` | `laris` | 0.77 |
-| Banana Cake | `stabil` | `stabil` | 0.84 |
-| Bolu Gulung Keju | `stabil` | `stabil` | 0.88 |
-| Bolu Pandan | `stabil` | `stabil` | 0.91 |
-| Cheese Stick 200 g | `stabil` | `stabil` | 0.90 |
-| Cookies Choco Chip 250 g | `stabil` | `stabil` | 0.87 |
-| Kacang Bawang 250 g | `stabil` | `stabil` | 0.84 |
-| Kastengel 250 g | `stabil` | `stabil` | 0.89 |
-| Keripik Pisang Cokelat 200 g | `stabil` | `stabil` | 0.89 |
-| Keripik Singkong Balado 200 g | `stabil` | `stabil` | 0.92 |
-| Kerupuk Ikan Bontang 250 g | `stabil` | `stabil` | 0.84 |
-| Klepon Isi 10 | `stabil` | `stabil` | 0.89 |
-| Nastar 250 g | `stabil` | `stabil` | 0.89 |
-| Peyek Kacang 200 g | `stabil` | `stabil` | 0.89 |
-| Puding Cokelat Cup | `stabil` | `stabil` | 0.91 |
-| Putri Salju 250 g | `stabil` | `stabil` | 0.83 |
-| Roti Sobek Cokelat | `stabil` | `stabil` | 0.89 |
-| Bakpia Keju Isi 15 | `lambat` | `lambat` | 0.98 |
-| Kue Lapis Legit Premium | `lambat` | `lambat` | 0.99 |
-| Pie Susu Isi 10 | `lambat` | `lambat` | 0.98 |
-| Amplang Ikan Tenggiri 250 g | `berisiko_habis` | `berisiko_habis` | 0.97 |
-| Brownies Panggang Sekat | `berisiko_habis` | `berisiko_habis` | 0.96 |
-| Muffin Cokelat | `berisiko_habis` | `berisiko_habis` | 0.96 |
+| Arem Daging Kreni | `laris` | `laris` | 0.95 |
+| Arem Hati Sapi | `laris` | `laris` | 0.69 |
+| Arem Mie | `laris` | `laris` | 0.89 |
+| Air Mineral | `stabil` | `stabil` | 0.77 |
+| Americano | `stabil` | `stabil` | 0.79 |
+| Hugo Latte | `stabil` | `stabil` | 0.76 |
+| Jasmine Tea | `stabil` | `stabil` | 0.74 |
+| Snack Box | `stabil` | `stabil` | 0.76 |
+| Tahu Kribo | `stabil` | `stabil` | 0.92 |
+| Aren Coffee | `lambat` | `lambat` | 0.96 |
+| Butterscotch Coffee | `lambat` | `lambat` | 0.95 |
+| Butterscotch Sea Salt Caramel | `lambat` | `lambat` | 0.97 |
+| Caramel Coffee | `lambat` | `lambat` | 0.97 |
+| Choco Latte | `lambat` | `lambat` | 0.95 |
+| Hazelnut Coffee | `lambat` | `lambat` | 0.98 |
+| Hugo Coffee | `lambat` | `lambat` | 0.95 |
+| Leci Tea | `lambat` | `lambat` | 0.98 |
+| Lemon Tea | `lambat` | `lambat` | 0.95 |
+| Matcha Latte | `lambat` | `lambat` | 0.95 |
+| Pandan Coffee | `lambat` | `lambat` | 0.95 |
+| Pistachio Coffee | `lambat` | `lambat` | 0.98 |
+| Red Velvet | `lambat` | `lambat` | 0.96 |
+| Taro Latte | `lambat` | `lambat` | 0.93 |
+| Thai Tea | `lambat` | `lambat` | 0.95 |
+| Arem Ayam Gurih | `berisiko_habis` | `berisiko_habis` | 0.96 |
+| Arem Bukhari | `berisiko_habis` | `berisiko_habis` | 0.95 |
+| Arem Tuna Pedas | `berisiko_habis` | `berisiko_habis` | 0.95 |
 
 ## Keterbatasan
 
