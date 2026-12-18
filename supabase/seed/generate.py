@@ -16,7 +16,8 @@ Pemakaian:
   python generate.py --dry-run      # simulasi + ringkasan, tanpa menyentuh database
   python generate.py                # reset & isi ulang data demo di Supabase
 
-Butuh env SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY (dibaca juga dari backend/api/.env).
+Butuh env SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY (isi dengan secret key sb_secret_...;
+dibaca juga dari backend/api/.env).
 Menjalankan ulang = reset data demo (bisnis demo dihapus lalu dibuat ulang; akun demo dipertahankan).
 """
 
@@ -469,7 +470,7 @@ def load_env() -> tuple[str, str]:
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip())
     url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-    if not url or not key or "YOUR-PROJECT" in url:
+    if not url or not key or "YOUR-PROJECT" in url or key.startswith("your-"):
         sys.exit("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi (backend/api/.env).")
     return url.rstrip("/"), key
 
@@ -478,7 +479,11 @@ def push(ds_factory) -> None:
     import httpx
 
     url, key = load_env()
-    headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    # Secret key baru (sb_secret_...) cukup lewat header `apikey`; gateway Supabase memberinya hak service role.
+    # Key legacy service_role (JWT, diawali "eyJ") juga dikirim sebagai Bearer.
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
     client = httpx.Client(base_url=url, headers=headers, timeout=60)
 
     def check(res: httpx.Response, what: str) -> httpx.Response:
