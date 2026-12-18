@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# build
+dist/
+build/
+.vercel/
+
+# env & secrets — jangan pernah commit
+.env
+.env.*
+!.env.example
+
+# tools
+.DS_Store
+.ruff_cache/
+.pytest_cache/
+*.log
+supabase/.temp/

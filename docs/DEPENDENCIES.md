@@ -1,0 +1,26 @@
+# Dependensi Utama & Lisensi
+
+Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperbarui setiap fase.
+
+| Paket                     | App      | Kegunaan                | Lisensi      |
+| ------------------------- | -------- | ----------------------- | ------------ |
+| React                     | web      | UI                      | MIT          |
+| Vite                      | web      | Build tool & dev server | MIT          |
+| Tailwind CSS              | web      | Styling                 | MIT          |
+| React Router              | web      | Routing                 | MIT          |
+| @supabase/supabase-js     | web      | Auth & Realtime         | MIT          |
+| lucide-react              | web      | Ikon                    | ISC          |
+| Plus Jakarta Sans         | web      | Font (Google Fonts)     | SIL OFL 1.1  |
+| Express                   | api      | HTTP server             | MIT          |
+| zod                       | api      | Validasi input & env    | MIT          |
+| helmet                    | api      | Header keamanan         | MIT          |
+| cors                      | api      | CORS                    | MIT          |
+| TypeScript                | web, api | Bahasa                  | Apache-2.0   |
+| ESLint, typescript-eslint | web, api | Linting                 | MIT          |
+| Prettier                  | root     | Format kode             | MIT          |
+| FastAPI                   | ai       | HTTP server             | MIT          |
+| Uvicorn                   | ai       | ASGI server             | BSD-3-Clause |
+| Pydantic                  | ai       | Validasi                | MIT          |
+| httpx                     | ai       | HTTP client             | BSD-3-Clause |
+| Ruff                      | ai       | Lint & format           | MIT          |
+| pytest                    | ai       | Test                    | MIT          |

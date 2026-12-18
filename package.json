@@ -1,0 +1,13 @@
+{
+  "name": "niagapilot-tooling",
+  "private": true,
+  "description": "Tooling root saja (format). Setiap app di apps/* berdiri sendiri: install, jalankan, dan deploy terpisah.",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  },
+  "license": "MIT"
+}

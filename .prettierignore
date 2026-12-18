@@ -1,0 +1,7 @@
+node_modules
+dist
+pnpm-lock.yaml
+apps/ai
+docs/*.pdf
+AGENT.md
+docs/*.md
