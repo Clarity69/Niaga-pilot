@@ -262,7 +262,8 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
             }
         )
     # Sebagian kecil pelanggan sangat loyal (distribusi Pareto)
-    cust_weights = [rng.paretovariate(1.5) for _ in ds.customers]
+    # Dibatasi 4× agar tidak ada satu pelanggan yang tidak realistis (mis. 3 transaksi per hari)
+    cust_weights = [min(rng.paretovariate(1.5), 4.0) for _ in ds.customers]
 
     pending_restock: dict[str, tuple[date, int]] = {}
     hero_cutoff = today - timedelta(days=10)  # restok produk hero "terlambat" mulai 10 hari lalu
