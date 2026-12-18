@@ -82,15 +82,35 @@ internalRouter.get('/stock-levels', async (req, res) => {
     z.object({ filter: z.enum(['all', 'critical', 'out_of_stock']).default('all') }),
     req.query,
   );
-  const rows = unwrap(
-    await supabaseAdmin
+  const businessId = req.internal!.businessId;
+  const [products, series, onOrderRows] = await Promise.all([
+    supabaseAdmin
       .from('products')
       .select(
-        'id, sku, name, category, unit, stock, min_stock, price, cost, supplier_id, supplier:suppliers(name)',
+        'id, sku, name, category, unit, stock, min_stock, price, cost, supplier_id, supplier:suppliers(name, is_local)',
       )
-      .eq('business_id', req.internal!.businessId)
+      .eq('business_id', businessId)
       .eq('is_active', true)
       .order('name'),
+    supabaseAdmin.rpc('product_sales_series', { p_business_id: businessId, p_days: 14 }),
+    // Barang yang sudah dipesan tetapi belum diterima (PO menunggu persetujuan atau terkirim)
+    supabaseAdmin
+      .from('po_items')
+      .select('product_id, qty, po:purchase_orders!inner(status)')
+      .eq('business_id', businessId)
+      .in('po.status', ['pending_approval', 'sent']),
+  ]);
+  const onOrder = new Map<string, number>();
+  for (const r of unwrap(onOrderRows) as { product_id: string; qty: number }[]) {
+    onOrder.set(r.product_id, (onOrder.get(r.product_id) ?? 0) + r.qty);
+  }
+  const rows = unwrap(products);
+  // Rata-rata terjual per hari selama 14 hari: dasar menghitung jumlah restok
+  const avg = new Map(
+    (unwrap(series) as { product_id: string; daily_units: number[] }[]).map((r) => [
+      r.product_id,
+      Math.round((r.daily_units.reduce((a, b) => a + b, 0) / 14) * 10) / 10,
+    ]),
   );
   const filtered = rows.filter((p) =>
     q.filter === 'critical'
@@ -101,12 +121,23 @@ internalRouter.get('/stock-levels', async (req, res) => {
   );
   res.json({
     filter: q.filter,
-    products: filtered.map(({ id, supplier, ...p }) => ({
-      product_id: id,
-      ...p,
-      supplier_name: (supplier as { name?: string } | null)?.name ?? null,
-      status: p.stock === 0 ? 'habis' : p.stock <= p.min_stock ? 'kritis' : 'aman',
-    })),
+    products: filtered.map(({ id, supplier, ...p }) => {
+      const s = supplier as { name?: string; is_local?: boolean } | null;
+      return {
+        product_id: id,
+        ...p,
+        avg_daily_units: avg.get(id) ?? 0,
+        on_order: onOrder.get(id) ?? 0,
+        // Saran jumlah restok untuk 7 hari ke depan, dihitung server (bukan oleh LLM)
+        restock_qty: Math.max(
+          0,
+          Math.ceil((avg.get(id) ?? 0) * 7 + p.min_stock - p.stock - (onOrder.get(id) ?? 0)),
+        ),
+        supplier_name: s?.name ?? null,
+        supplier_is_local: s?.is_local ?? null,
+        status: p.stock === 0 ? 'habis' : p.stock <= p.min_stock ? 'kritis' : 'aman',
+      };
+    }),
   });
 });
 

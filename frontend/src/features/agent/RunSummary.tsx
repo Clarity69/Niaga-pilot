@@ -50,9 +50,12 @@ const ARTIFACT: Record<string, { label: string; to: string; icon: typeof FileTex
 
 export function RunSummary({ run }: { run: AgentRunDetail }) {
   const final = run.steps.findLast((s) => s.type === 'final');
-  const artifacts = ((final?.output?.artifacts as Artifact[] | undefined) ?? []).filter(
-    (a) => ARTIFACT[a.type],
-  );
+  // Satu chip per jenis artefak, dengan jumlahnya
+  const counts = new Map<string, number>();
+  for (const a of (final?.output?.artifacts as Artifact[] | undefined) ?? []) {
+    if (ARTIFACT[a.type]) counts.set(a.type, (counts.get(a.type) ?? 0) + 1);
+  }
+  const artifacts = [...counts.entries()];
 
   let body: ReactNode;
   if (run.status === 'failed') {
@@ -89,15 +92,16 @@ export function RunSummary({ run }: { run: AgentRunDetail }) {
       )}
       {artifacts.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {artifacts.map((a) => {
-            const m = ARTIFACT[a.type];
+          {artifacts.map(([type, count]) => {
+            const m = ARTIFACT[type];
             return (
               <Link
-                key={`${a.type}-${a.id}`}
+                key={type}
                 to={m.to}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-ink-900 hover:border-primary-600 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
               >
                 <m.icon size={14} aria-hidden /> {m.label}
+                {count > 1 && <span className="tabular-nums text-ink-500">({count})</span>}
               </Link>
             );
           })}

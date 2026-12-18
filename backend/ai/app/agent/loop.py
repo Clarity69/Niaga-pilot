@@ -45,6 +45,15 @@ def _fr(name: str, response: dict[str, Any], call_id: str | None) -> dict[str, A
     return part
 
 
+def _drop_nulls(v):
+    """Gemini kadang mengisi field opsional/asing dengan null; null diperlakukan sebagai tidak diisi."""
+    if isinstance(v, dict):
+        return {k: _drop_nulls(x) for k, x in v.items() if x is not None}
+    if isinstance(v, list):
+        return [_drop_nulls(x) for x in v]
+    return v
+
+
 def _fmt_errors(e: ValidationError) -> str:
     return "; ".join(f"{'.'.join(str(x) for x in err['loc']) or 'argumen'}: {err['msg']}" for err in e.errors()[:5])
 
@@ -257,7 +266,7 @@ class Agent:
                 await self._step(run, state, "tool_call", tool_name=tool.name, input=call.args, status="running")
                 t0 = time.monotonic()
                 try:
-                    args = tool.args.model_validate(call.args)
+                    args = tool.args.model_validate(_drop_nulls(call.args))
                     output = await asyncio.wait_for(tool.handler(api, args), TOOL_TIMEOUT_S)
                     ok = True
                 except ValidationError as e:
@@ -322,7 +331,7 @@ class Agent:
         if state["plan_updates"] >= MAX_PLAN_UPDATES:
             return _fr("update_plan", {"error": "Rencana sudah terlalu sering diubah; lanjutkan eksekusi."}, call_id)
         try:
-            args = UpdatePlanArgs.model_validate(raw)
+            args = UpdatePlanArgs.model_validate(_drop_nulls(raw))
         except ValidationError as e:
             return _fr("update_plan", {"error": f"Argumen tidak valid: {_fmt_errors(e)}"}, call_id)
         state["plan_updates"] += 1

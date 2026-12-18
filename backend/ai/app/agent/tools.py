@@ -213,7 +213,9 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "get_stock_levels",
             "read",
-            "Stok saat ini vs stok minimum per produk, beserta harga, modal, dan supplier.",
+            "Stok saat ini vs stok minimum per produk, rata-rata terjual per hari (14 hari), harga, modal, "
+            "supplier (supplier_id, nama, lokal atau tidak), on_order (sudah dipesan, belum diterima), dan "
+            "restock_qty (saran restok 7 hari, sudah dikurangi on_order; 0 berarti tidak perlu PO baru).",
             StockLevelsArgs,
             _stock_levels,
         ),
@@ -243,7 +245,8 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "get_suppliers",
             "read",
-            "Daftar supplier (lokal atau tidak) beserta produk yang mereka pasok dan harga modal per unit.",
+            "Daftar semua supplier (lokal atau tidak) beserta produk yang mereka pasok dan harga modal per unit. "
+            "Panggil sekali tanpa argumen bila perlu; jangan per produk.",
             SuppliersArgs,
             _suppliers,
         ),
