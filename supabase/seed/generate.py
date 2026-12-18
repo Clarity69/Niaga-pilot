@@ -28,6 +28,7 @@ import math
 import os
 import random
 import sys
+import time as _time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -485,12 +486,28 @@ def push(ds_factory) -> None:
     headers = {"apikey": key, "Content-Type": "application/json"}
     if key.startswith("eyJ"):
         headers["Authorization"] = f"Bearer {key}"
-    client = httpx.Client(base_url=url, headers=headers, timeout=60)
+    client = httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(60, connect=15),
+                          transport=httpx.HTTPTransport(retries=3))
 
     def check(res: httpx.Response, what: str) -> httpx.Response:
         if res.status_code >= 400:
             sys.exit(f"Gagal {what}: {res.status_code} {res.text}")
         return res
+
+    def send(method: str, path: str, what: str, **kw) -> httpx.Response:
+        """Kirim dengan percobaan ulang saat jaringan terputus. Semua baris punya id eksplisit dan satu
+        batch PostgREST = satu transaksi, jadi 409 pada percobaan ulang berarti batch sudah tersimpan."""
+        for attempt in range(4):
+            try:
+                res = client.request(method, path, **kw)
+            except httpx.TransportError as e:
+                print(f"  ! {what}: {type(e).__name__}, coba lagi ({attempt + 1}/3)")
+                _time.sleep(2 * (attempt + 1))
+                continue
+            if attempt > 0 and res.status_code == 409:
+                return res
+            return check(res, what)
+        sys.exit(f"Gagal {what}: koneksi ke Supabase terus terputus.")
 
     # 1) Akun demo (dibuat sekali, dipertahankan saat reset)
     existing = check(client.get("/auth/v1/admin/users", params={"per_page": 1000}), "membaca user").json()
@@ -513,11 +530,11 @@ def push(ds_factory) -> None:
 
     rest = {"Prefer": "return=minimal"}
     # 2) Reset: hapus bisnis demo (cascade ke semua tabel bisnis)
-    check(client.delete("/rest/v1/businesses", params={"id": f"eq.{DEMO_BUSINESS_ID}"}, headers=rest), "reset bisnis")
+    send("DELETE", "/rest/v1/businesses", "reset bisnis", params={"id": f"eq.{DEMO_BUSINESS_ID}"}, headers=rest)
 
     def insert(table: str, rows: list[dict]) -> None:
-        for i in range(0, len(rows), 1000):
-            check(client.post(f"/rest/v1/{table}", json=rows[i : i + 1000], headers=rest), f"insert {table}")
+        for i in range(0, len(rows), 500):  # batch kecil: lebih tahan jaringan yang sering putus
+            send("POST", f"/rest/v1/{table}", f"insert {table}", json=rows[i : i + 500], headers=rest)
         print(f"  {table}: {len(rows)} baris")
 
     insert("businesses", [{**ds.business, "owner_id": user_ids["owner"]}])
