@@ -35,8 +35,8 @@ niagapilot/
 │   ├── PRD.md
 │   ├── DESIGN.md
 │   └── guidebook.pdf
-├── apps/
-│   ├── web/          # React + Vite + Tailwind
+├── frontend/         # React + Vite + Tailwind
+├── backend/
 │   ├── api/          # Express
 │   └── ai/           # FastAPI (agent + model)
 │       ├── app/
@@ -51,7 +51,7 @@ niagapilot/
 └── .env.example       # per app juga punya .env.example
 ```
 
-**Decoupled (keputusan tim, 18 Des 2026):** `apps/web`, `apps/api`, dan `apps/ai` adalah aplikasi yang berdiri sendiri. Masing-masing punya dependensi/lockfile, `.env`, dan deployment sendiri, tanpa workspace bersama dan tanpa kode yang dibagi. Frontend hanya bicara ke backend lewat REST (`VITE_API_URL`) dan ke Supabase hanya untuk Auth + Realtime. Express membatasi CORS ke origin frontend (`CORS_ORIGIN`).
+**Decoupled (keputusan tim, 18 Des 2026):** Folder `frontend/` dan `backend/` dipisah; `frontend/`, `backend/api`, dan `backend/ai` adalah aplikasi yang berdiri sendiri. Masing-masing punya dependensi/lockfile, `.env`, dan deployment sendiri, tanpa workspace bersama dan tanpa kode yang dibagi. Frontend hanya bicara ke backend lewat REST (`VITE_API_URL`) dan ke Supabase hanya untuk Auth + Realtime. Express membatasi CORS ke origin frontend (`CORS_ORIGIN`).
 
 ## 3. Arsitektur
 

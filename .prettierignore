@@ -1,7 +1,7 @@
 node_modules
 dist
 pnpm-lock.yaml
-apps/ai
+backend/ai
 docs/*.pdf
 AGENT.md
 docs/*.md

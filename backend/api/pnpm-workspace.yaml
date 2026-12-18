@@ -1,0 +1,3 @@
+# Konfigurasi pnpm khusus backend/api (bukan workspace bersama): izinkan build script esbuild (dipakai tsx).
+allowBuilds:
+  esbuild: true

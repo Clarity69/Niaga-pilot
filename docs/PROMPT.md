@@ -42,7 +42,7 @@ Langkah pertama:
 Jangan mulai coding sebelum aku setuju dengan rencananya.
 
 Fase:
-F1. Setup monorepo (apps/web, apps/api, apps/ai, supabase/), .env.example, lint/format.
+F1. Setup monorepo (frontend/, backend/api, backend/ai, supabase/), .env.example, lint/format.
 F2. Migrasi skema DB + RLS + Realtime, script seed data sintetis (Faker id_ID) termasuk skenario demo.
 F3. Auth Supabase + role owner/staff + akun demo; layout, sidebar, routing sesuai DESIGN.md.
 F4. CRUD produk/stok/penjualan/pelanggan/supplier di Express + halaman frontend.

@@ -2,7 +2,7 @@
 // service role key TIDAK PERNAH dipegang frontend (AGENT.md §3).
 function required(name: string, value: string | undefined): string {
   if (!value)
-    throw new Error(`Environment variable ${name} belum diisi. Lihat apps/web/.env.example.`);
+    throw new Error(`Environment variable ${name} belum diisi. Lihat frontend/.env.example.`);
   return value;
 }
 
