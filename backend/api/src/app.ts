@@ -3,10 +3,12 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError } from './lib/http.js';
+import { agentRouter } from './routes/agent.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { classificationRouter } from './routes/classification.js';
 import { customersRouter } from './routes/customers.js';
 import { meRouter } from './routes/me.js';
+import { internalRouter } from './routes/internal.js';
 import { productsRouter } from './routes/products.js';
 import { purchaseOrdersRouter } from './routes/purchaseOrders.js';
 import { salesRouter } from './routes/sales.js';
@@ -35,6 +37,9 @@ export function createApp() {
   app.use('/api/suppliers', suppliersRouter);
   app.use('/api/purchase-orders', purchaseOrdersRouter);
   app.use('/api/analytics', analyticsRouter);
+  app.use('/api/agent', agentRouter);
+  // Hanya untuk AI service (X-Internal-Token). Tidak perlu CORS karena tidak dipanggil browser.
+  app.use('/internal', internalRouter);
 
   // 404 untuk rute yang tidak dikenal
   app.use((_req, res) => {

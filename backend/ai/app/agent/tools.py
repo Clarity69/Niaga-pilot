@@ -1,0 +1,306 @@
+"""Registry tool agent (AGENT.md §5.2).
+
+Kategori menentukan perilaku loop:
+- read       : membaca data / model.
+- write_safe : membuat DRAF (tidak berdampak ke luar).
+- critical   : HANYA membuat pending_action; loop berhenti menunggu keputusan owner.
+LLM tidak pernah menulis SQL — setiap tool berupa fungsi dengan argumen pydantic tervalidasi.
+"""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..ml.model import classify
+from ..ml.schemas import ProductSeries
+from .internal_api import InternalApi
+from .schema import to_gemini_schema
+
+Kind = Literal["read", "write_safe", "critical"]
+
+
+class Args(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------------------------------------------------------------- argumen
+
+
+class SalesSummaryArgs(Args):
+    period_days: int = Field(7, ge=1, le=90, description="Panjang periode dalam hari (mis. 7 = 7 hari terakhir)")
+    compare_previous: bool = Field(True, description="Bandingkan dengan periode sebelumnya yang sama panjang")
+
+
+class TopProductsArgs(Args):
+    period_days: int = Field(7, ge=1, le=90, description="Panjang periode dalam hari")
+    limit: int = Field(5, ge=1, le=30, description="Jumlah produk")
+    order: Literal["desc", "asc", "decline"] = Field(
+        "desc", description="desc = terlaris, asc = paling lemah, decline = penurunan unit terbesar vs periode lalu"
+    )
+
+
+class StockLevelsArgs(Args):
+    filter: Literal["all", "critical", "out_of_stock"] = Field(
+        "critical", description="critical = stok ≤ minimum, out_of_stock = stok 0"
+    )
+
+
+class ProductIdsArgs(Args):
+    product_ids: list[str] | None = Field(None, description="Daftar product_id; kosongkan untuk semua produk aktif")
+
+
+class SalesByAreaArgs(Args):
+    period_days: int = Field(30, ge=1, le=90, description="Panjang periode dalam hari")
+
+
+class SuppliersArgs(Args):
+    product_id: str | None = Field(None, description="Opsional: hanya supplier yang memasok produk ini")
+
+
+class PoItem(Args):
+    product_id: str = Field(description="product_id dari hasil tool")
+    qty: int = Field(ge=1, le=1000, description="Jumlah unit yang dipesan")
+
+
+class DraftPoArgs(Args):
+    supplier_id: str = Field(description="supplier_id dari get_suppliers")
+    items: list[PoItem] = Field(min_length=1, max_length=30, description="Item PO; semua harus dipasok supplier ini")
+    note: str | None = Field(None, max_length=500, description="Catatan untuk supplier")
+
+
+class DraftPromoArgs(Args):
+    product_id: str
+    discount_pct: float = Field(ge=5, le=50, description="Diskon persen (5–50)")
+    days: int = Field(ge=1, le=30, description="Lama promo dalam hari")
+
+
+class SendPoArgs(Args):
+    po_id: str = Field(description="po_id dari create_draft_po")
+    reason: str = Field(min_length=10, description="Alasan berbasis angka untuk pemilik")
+
+
+class ApplyPromoArgs(Args):
+    promo_id: str = Field(description="promo_id dari create_draft_promo")
+    reason: str = Field(min_length=10, description="Alasan berbasis angka untuk pemilik")
+
+
+class UpdatePriceArgs(Args):
+    product_id: str
+    new_price: float = Field(gt=0, description="Harga jual baru dalam rupiah")
+    reason: str = Field(min_length=10, description="Alasan berbasis angka untuk pemilik")
+
+
+class AdjustStockArgs(Args):
+    product_id: str
+    qty: int = Field(ge=0, description="Stok fisik hasil hitung (bukan selisih)")
+    reason: str = Field(min_length=10, description="Alasan koreksi untuk pemilik")
+
+
+class UpdatePlanArgs(Args):
+    reason: str = Field(min_length=5, description="Mengapa rencana diubah (berdasarkan hasil tool/keputusan pemilik)")
+    steps: list[str] = Field(min_length=1, max_length=10, description="Sisa langkah rencana yang baru, berurutan")
+
+
+# ---------------------------------------------------------------- handler
+
+
+async def _sales_summary(api: InternalApi, a: SalesSummaryArgs) -> Any:
+    s = await api.get("/sales-summary", {"days": a.period_days})
+    if not a.compare_previous:
+        s = {k: v for k, v in s.items() if not k.endswith(("_prev", "_change_pct"))}
+    return s
+
+
+async def _top_products(api: InternalApi, a: TopProductsArgs) -> Any:
+    return await api.get("/top-products", {"days": a.period_days, "limit": a.limit, "order": a.order})
+
+
+async def _stock_levels(api: InternalApi, a: StockLevelsArgs) -> Any:
+    return await api.get("/stock-levels", {"filter": a.filter})
+
+
+async def _classify(api: InternalApi, a: ProductIdsArgs) -> Any:
+    rows = (await api.get("/product-series"))["products"]
+    if not rows:
+        return {"products": []}
+    series = [ProductSeries(**{**r, "price": float(r["price"]), "cost": float(r["cost"])}) for r in rows]
+    version, results = classify(series)  # model lokal di AI service (bukan HTTP)
+    names = {r["product_id"]: r["name"] for r in rows}
+    wanted = set(a.product_ids or [])
+    out = [
+        {
+            "product_id": c.product_id,
+            "name": names[c.product_id],
+            "label": c.label,
+            "confidence": c.confidence,
+            "reason": c.reason,
+        }
+        for c in results
+        if not wanted or c.product_id in wanted
+    ]
+    counts: dict[str, int] = {}
+    for c in out:
+        counts[c["label"]] = counts.get(c["label"], 0) + 1
+    return {"model_version": version, "counts": counts, "products": out}
+
+
+async def _stockout(api: InternalApi, a: ProductIdsArgs) -> Any:
+    return await api.get("/stockout", {"product_ids": ",".join(a.product_ids) if a.product_ids else None})
+
+
+async def _by_area(api: InternalApi, a: SalesByAreaArgs) -> Any:
+    return await api.get("/sales-by-area", {"days": a.period_days})
+
+
+async def _suppliers(api: InternalApi, a: SuppliersArgs) -> Any:
+    return await api.get("/suppliers", {"product_id": a.product_id})
+
+
+async def _draft_po(api: InternalApi, a: DraftPoArgs) -> Any:
+    return await api.post("/purchase-orders", a.model_dump(exclude_none=True))
+
+
+async def _draft_promo(api: InternalApi, a: DraftPromoArgs) -> Any:
+    return await api.post("/promotions", a.model_dump())
+
+
+def _pending(action_type: str) -> Callable[[InternalApi, Args], Awaitable[Any]]:
+    async def handler(api: InternalApi, a: Args) -> Any:
+        return await api.post("/pending-actions", {"action_type": action_type, **a.model_dump()})
+
+    return handler
+
+
+# ---------------------------------------------------------------- registry
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    kind: Kind
+    description: str
+    args: type[Args]
+    handler: Callable[[InternalApi, Any], Awaitable[Any]]
+
+    def declaration(self) -> dict[str, Any]:
+        d: dict[str, Any] = {"name": self.name, "description": self.description}
+        schema = to_gemini_schema(self.args)
+        if schema.get("properties"):
+            d["parameters"] = schema
+        return d
+
+
+TOOLS: dict[str, Tool] = {
+    t.name: t
+    for t in [
+        Tool(
+            "get_sales_summary",
+            "read",
+            "Omzet, jumlah transaksi, unit terjual, dan perbandingan dengan periode sebelumnya (persen perubahan).",
+            SalesSummaryArgs,
+            _sales_summary,
+        ),
+        Tool(
+            "get_top_products",
+            "read",
+            "Produk terlaris, paling lemah, atau dengan penurunan unit terbesar; "
+            "termasuk unit periode lalu dan stok saat ini.",
+            TopProductsArgs,
+            _top_products,
+        ),
+        Tool(
+            "get_stock_levels",
+            "read",
+            "Stok saat ini vs stok minimum per produk, beserta harga, modal, dan supplier.",
+            StockLevelsArgs,
+            _stock_levels,
+        ),
+        Tool(
+            "classify_products",
+            "read",
+            "Model machine learning: label laris/stabil/lambat/berisiko_habis per "
+            "produk dengan tingkat keyakinan dan alasan.",
+            ProductIdsArgs,
+            _classify,
+        ),
+        Tool(
+            "forecast_stockout",
+            "read",
+            "Perkiraan hari sampai stok habis dari rata-rata penjualan 14 hari. "
+            "Tanpa product_ids: hanya produk yang habis/kritis/segera habis.",
+            ProductIdsArgs,
+            _stockout,
+        ),
+        Tool(
+            "get_sales_by_area",
+            "read",
+            "Jumlah pelanggan, transaksi, dan omzet per area/kelurahan.",
+            SalesByAreaArgs,
+            _by_area,
+        ),
+        Tool(
+            "get_suppliers",
+            "read",
+            "Daftar supplier (lokal atau tidak) beserta produk yang mereka pasok dan harga modal per unit.",
+            SuppliersArgs,
+            _suppliers,
+        ),
+        Tool(
+            "create_draft_po",
+            "write_safe",
+            "Buat draf purchase order (status draft, belum dikirim). Harga beli dihitung otomatis dari modal produk.",
+            DraftPoArgs,
+            _draft_po,
+        ),
+        Tool(
+            "create_draft_promo",
+            "write_safe",
+            "Buat draf promo diskon (status draft, belum berlaku).",
+            DraftPromoArgs,
+            _draft_promo,
+        ),
+        Tool(
+            "request_send_po",
+            "critical",
+            "KRITIS: ajukan persetujuan pemilik untuk MENGIRIM draf PO ke "
+            "supplier. Tidak mengirim apa pun sebelum disetujui.",
+            SendPoArgs,
+            _pending("send_po"),
+        ),
+        Tool(
+            "request_apply_promo",
+            "critical",
+            "KRITIS: ajukan persetujuan pemilik untuk MENERAPKAN draf promo.",
+            ApplyPromoArgs,
+            _pending("apply_promo"),
+        ),
+        Tool(
+            "request_update_price",
+            "critical",
+            "KRITIS: ajukan persetujuan pemilik untuk MENGUBAH harga jual produk (maks. ±50%, tidak di bawah modal).",
+            UpdatePriceArgs,
+            _pending("update_price"),
+        ),
+        Tool(
+            "request_adjust_stock",
+            "critical",
+            "KRITIS: ajukan persetujuan pemilik untuk KOREKSI stok ke angka stok fisik.",
+            AdjustStockArgs,
+            _pending("adjust_stock"),
+        ),
+    ]
+}
+
+# Bukan tool bisnis: cara agent mencatat revisi rencana (langkah ADAPT). Tidak dihitung dalam batas tool.
+UPDATE_PLAN = {
+    "name": "update_plan",
+    "description": "Perbarui sisa rencana bila hasil tool atau keputusan pemilik mengubah strategi. "
+    "Sertakan alasan singkat.",
+    "parameters": to_gemini_schema(UpdatePlanArgs),
+}
+
+
+def declarations() -> list[dict[str, Any]]:
+    return [t.declaration() for t in TOOLS.values()] + [UPDATE_PLAN]

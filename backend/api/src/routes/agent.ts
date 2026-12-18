@@ -1,0 +1,107 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { callAi } from '../lib/aiService.js';
+import { audit } from '../lib/audit.js';
+import { unwrap } from '../lib/db.js';
+import { HttpError } from '../lib/http.js';
+import { supabaseAdmin } from '../lib/supabase.js';
+import { idParam, parse } from '../lib/validate.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+
+export const agentRouter = Router();
+agentRouter.use(requireAuth);
+
+const RUN_FIELDS = 'id, instruction, status, plan, summary, error, user_id, created_at, updated_at';
+
+// POST /api/agent/runs — owner memberi instruksi; agent berjalan di latar belakang (AI service).
+agentRouter.post('/runs', requireRole('owner'), async (req, res) => {
+  const auth = req.auth!;
+  const body = parse(
+    z
+      .object({
+        instruction: z
+          .string()
+          .trim()
+          .min(5, 'minimal 5 karakter')
+          .max(500, 'maksimal 500 karakter'),
+      })
+      .strict(),
+    req.body,
+  );
+
+  // Satu run aktif per usaha: mencegah aksi ganda dan pemborosan kuota LLM.
+  const { data: active } = await supabaseAdmin
+    .from('agent_runs')
+    .select('id')
+    .eq('business_id', auth.businessId)
+    .in('status', ['planning', 'running'])
+    .limit(1);
+  if (active?.length)
+    throw new HttpError(
+      409,
+      'Agent masih mengerjakan instruksi sebelumnya. Tunggu sampai selesai.',
+    );
+
+  const business = unwrap(
+    await supabaseAdmin.from('businesses').select('name, city').eq('id', auth.businessId).single(),
+  );
+  const out = await callAi<{ run_id: string }>('/agent/runs', {
+    business_id: auth.businessId,
+    user_id: auth.userId,
+    user_name: auth.fullName,
+    business_name: business.name,
+    business_city: business.city,
+    instruction: body.instruction,
+  });
+  await audit(auth, 'agent.run_started', { run_id: out.run_id, instruction: body.instruction });
+  res.status(202).json({ run_id: out.run_id });
+});
+
+// GET /api/agent/runs — riwayat instruksi (owner & staff dapat melihat)
+agentRouter.get('/runs', async (req, res) => {
+  const q = parse(
+    z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
+    req.query,
+  );
+  const data = unwrap(
+    await supabaseAdmin
+      .from('agent_runs')
+      .select('id, instruction, status, summary, error, created_at, updated_at')
+      .eq('business_id', req.auth!.businessId)
+      .order('created_at', { ascending: false })
+      .limit(q.limit),
+  );
+  res.json({ data });
+});
+
+// GET /api/agent/runs/:id — detail run + langkah + permintaan persetujuan
+agentRouter.get('/runs/:id', async (req, res) => {
+  const { id } = parse(idParam, req.params);
+  const businessId = req.auth!.businessId;
+  const run = unwrap(
+    await supabaseAdmin
+      .from('agent_runs')
+      .select(RUN_FIELDS)
+      .eq('id', id)
+      .eq('business_id', businessId)
+      .maybeSingle(),
+    'Agent run tidak ditemukan.',
+  );
+  const [steps, actions] = await Promise.all([
+    supabaseAdmin
+      .from('agent_steps')
+      .select('id, idx, type, tool_name, input, output, status, duration_ms, created_at')
+      .eq('run_id', id)
+      .eq('business_id', businessId)
+      .order('idx'),
+    supabaseAdmin
+      .from('pending_actions')
+      .select(
+        'id, action_type, payload, reason_from_agent, status, decision_note, decided_at, created_at',
+      )
+      .eq('run_id', id)
+      .eq('business_id', businessId)
+      .order('created_at'),
+  ]);
+  res.json({ data: { ...run, steps: unwrap(steps), pending_actions: unwrap(actions) } });
+});

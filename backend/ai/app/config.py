@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     # LLM sebagai otak perencana agent. Nama model diatur lewat env, bukan di-hardcode.
     llm_api_key: str | None = None
     llm_model: str = "gemini-2.5-flash"
+    # Anggaran "thinking" Gemini 2.5 (token). Kosong = bawaan model; 0 = nonaktif (paling cepat).
+    llm_thinking_budget: int | None = None
+    llm_timeout_s: float = 45.0
 
     # Supabase hanya dipakai untuk menulis log agent_runs/agent_steps (AGENT.md §3).
     supabase_url: str | None = None

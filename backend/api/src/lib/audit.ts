@@ -15,3 +15,20 @@ export async function audit(auth: AuthContext, action: string, detail: Record<st
   });
   if (error) console.error('Gagal mencatat audit log:', action, error);
 }
+
+/** Catat aksi yang dilakukan AI agent (actor_id = id agent run). */
+export async function auditAgent(
+  businessId: string,
+  runId: string | null,
+  action: string,
+  detail: Record<string, unknown>,
+) {
+  const { error } = await supabaseAdmin.from('audit_logs').insert({
+    business_id: businessId,
+    actor_type: 'agent',
+    actor_id: runId,
+    action,
+    detail,
+  });
+  if (error) console.error('Gagal mencatat audit log agent:', action, error);
+}

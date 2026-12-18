@@ -10,6 +10,7 @@
 | `20261219000004_sales_stock_functions.sql` | `create_sale`, `record_stock_movement`, `effective_price` (atomik, kunci baris) |
 | `20261219000005_analytics_functions.sql`   | `analytics_*` untuk Dashboard, Peta & tool agent (periode rolling, zona WITA)   |
 | `20261220000006_product_sales_series.sql`  | Deret penjualan harian per produk, input model klasifikasi                      |
+| `20261220000007_agent_state.sql`           | `agent_runs.state`: transkrip LLM untuk melanjutkan run setelah persetujuan     |
 
 Fungsi di migrasi 4–6 hanya boleh dipanggil `service_role` (Express).
 
