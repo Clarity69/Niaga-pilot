@@ -160,3 +160,61 @@ export interface ProductClassification {
   confidence: number;
   reason: string;
 }
+
+// ---------- Agent & persetujuan (F7–F8) ----------
+export type RunStatus =
+  'planning' | 'running' | 'awaiting_approval' | 'completed' | 'failed' | 'cancelled';
+export type StepType =
+  'plan' | 'tool_call' | 'tool_result' | 'reasoning' | 'approval_request' | 'final';
+export type ActionType = 'send_po' | 'apply_promo' | 'update_price' | 'adjust_stock';
+export type ActionStatus = 'pending' | 'approved' | 'rejected' | 'executed' | 'failed';
+
+export interface PlanStep {
+  step: number;
+  goal: string;
+  tool: string | null;
+}
+
+export interface AgentRunListItem {
+  id: string;
+  instruction: string;
+  status: RunStatus;
+  summary: string | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentStep {
+  id: string;
+  idx: number;
+  type: StepType;
+  tool_name: string | null;
+  input: Record<string, unknown> | null;
+  output: Record<string, unknown> | null;
+  status: string | null;
+  duration_ms: number | null;
+  created_at: string;
+}
+
+export interface PendingAction {
+  id: string;
+  run_id: string | null;
+  action_type: ActionType;
+  payload: Record<string, unknown>;
+  reason_from_agent: string;
+  status: ActionStatus;
+  decision_note: string | null;
+  decided_at: string | null;
+  executed_at: string | null;
+  result: Record<string, unknown> | null;
+  created_at: string;
+  instruction?: string | null;
+  decided_by_name?: string | null;
+}
+
+export interface AgentRunDetail extends AgentRunListItem {
+  plan: PlanStep[] | null;
+  steps: AgentStep[];
+  pending_actions: PendingAction[];
+}

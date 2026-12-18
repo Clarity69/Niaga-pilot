@@ -97,7 +97,7 @@ agentRouter.get('/runs/:id', async (req, res) => {
     supabaseAdmin
       .from('pending_actions')
       .select(
-        'id, action_type, payload, reason_from_agent, status, decision_note, decided_at, created_at',
+        'id, action_type, payload, reason_from_agent, status, decision_note, decided_at, executed_at, result, created_at',
       )
       .eq('run_id', id)
       .eq('business_id', businessId)

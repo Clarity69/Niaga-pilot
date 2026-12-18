@@ -5,11 +5,11 @@ import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../ui/Badge';
 import { Term } from '../ui/Term';
 import { NAV_ITEMS, type NavItem } from './nav';
-
-// Jumlah approval pending. Diisi real-time dari Supabase Realtime pada F8.
-const PENDING_COUNT = 0;
+import { usePending } from '../../features/approvals/pending-context';
+import { PendingProvider } from '../../features/approvals/PendingProvider';
 
 function PendingBadge() {
+  const { count: PENDING_COUNT } = usePending();
   if (PENDING_COUNT <= 0) return null;
   return (
     <span
@@ -101,6 +101,15 @@ function SidebarContent() {
  * - Tablet/mobile: sidebar menjadi drawer + bottom bar 4 menu utama.
  */
 export function AppLayout() {
+  return (
+    <PendingProvider>
+      <AppLayoutInner />
+    </PendingProvider>
+  );
+}
+
+function AppLayoutInner() {
+  const { count: PENDING_COUNT } = usePending();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
 
