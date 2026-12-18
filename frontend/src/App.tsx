@@ -1,43 +1,57 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { apiGet } from './lib/api';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthProvider } from './auth/AuthProvider';
+import { RequireAuth } from './auth/RequireAuth';
+import { AppLayout } from './components/layout/AppLayout';
+import LoginPage from './pages/LoginPage';
 
-type Health = { status: string; service: string };
+// Halaman dimuat saat dibuka (code splitting) agar muatan awal ringan.
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AgentPage = lazy(() => import('./pages/AgentPage'));
+const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage'));
+const SalesPage = lazy(() => import('./pages/SalesPage'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage'));
+const CustomersPage = lazy(() => import('./pages/CustomersPage'));
+const SuppliersPage = lazy(() => import('./pages/SuppliersPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const ActivityLogPage = lazy(() => import('./pages/ActivityLogPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
-// Halaman sementara F1: memastikan frontend dapat menjangkau backend secara terpisah.
-// Akan diganti layout + routing pada F3.
 export default function App() {
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
-  const [detail, setDetail] = useState('');
-
-  useEffect(() => {
-    apiGet<Health>('/health')
-      .then((h) => {
-        setState('ok');
-        setDetail(`${h.service}: ${h.status}`);
-      })
-      .catch((e: Error) => {
-        setState('error');
-        setDetail(e.message);
-      });
-  }, []);
-
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold text-primary-600">NiagaPilot</h1>
-      <p className="text-ink-500">Asisten operasional UMKM berbasis AI agent.</p>
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm">
-        {state === 'loading' && (
-          <Loader2 className="animate-spin text-info-600" size={20} aria-hidden />
-        )}
-        {state === 'ok' && <CheckCircle2 className="text-success-600" size={20} aria-hidden />}
-        {state === 'error' && <XCircle className="text-danger-600" size={20} aria-hidden />}
-        <span className="text-sm">
-          {state === 'loading' && 'Memeriksa koneksi ke server…'}
-          {state === 'ok' && `Server terhubung (${detail})`}
-          {state === 'error' && `Server tidak terjangkau: ${detail}`}
-        </span>
-      </div>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            {[
+              ['dashboard', <DashboardPage />],
+              ['agent', <AgentPage />],
+              ['persetujuan', <ApprovalsPage />],
+              ['penjualan', <SalesPage />],
+              ['produk', <ProductsPage />],
+              ['pelanggan', <CustomersPage />],
+              ['supplier', <SuppliersPage />],
+              ['laporan', <ReportsPage />],
+              ['log', <ActivityLogPage />],
+              ['*', <NotFoundPage />],
+            ].map(([path, element]) => (
+              <Route
+                key={path as string}
+                path={path as string}
+                element={<Suspense fallback={null}>{element}</Suspense>}
+              />
+            ))}
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

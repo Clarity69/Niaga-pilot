@@ -11,11 +11,11 @@ Tech League 2026 — cabang Software Development.
 Frontend dan backend adalah aplikasi terpisah: masing-masing punya `package.json`/dependensi, `.env`,
 dan deployment sendiri. Keduanya hanya berkomunikasi lewat REST API.
 
-| Folder | Isi | Jalankan (dev) |
-|---|---|---|
-| `frontend/` | React + Vite + Tailwind | `cd frontend && pnpm install && pnpm dev` → :5173 |
-| `backend/api` | Express (TypeScript) | `cd backend/api && pnpm install && pnpm dev` → :4000 |
-| `backend/ai` | FastAPI (agent + model) | `cd backend/ai && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/uvicorn app.main:app --reload --port 8000` |
-| `supabase/` | Migrasi & seed | lihat `supabase/README.md` |
+| Folder        | Isi                     | Jalankan (dev)                                                                                                                                   |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `frontend/`   | React + Vite + Tailwind | `cd frontend && pnpm install && pnpm dev` → :5173                                                                                                |
+| `backend/api` | Express (TypeScript)    | `cd backend/api && pnpm install && pnpm dev` → :4000                                                                                             |
+| `backend/ai`  | FastAPI (agent + model) | `cd backend/ai && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/uvicorn app.main:app --reload --port 8000` |
+| `supabase/`   | Migrasi & seed          | lihat `supabase/README.md`                                                                                                                       |
 
 Salin `.env.example` menjadi `.env` di tiap app sebelum menjalankan.

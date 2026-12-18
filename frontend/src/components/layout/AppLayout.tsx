@@ -1,0 +1,215 @@
+import { Compass, LogOut, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { useAuth } from '../../auth/useAuth';
+import { Badge } from '../ui/Badge';
+import { Term } from '../ui/Term';
+import { NAV_ITEMS, type NavItem } from './nav';
+
+// Jumlah approval pending. Diisi real-time dari Supabase Realtime pada F8.
+const PENDING_COUNT = 0;
+
+function PendingBadge() {
+  if (PENDING_COUNT <= 0) return null;
+  return (
+    <span
+      className="ml-auto rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold text-ink-900"
+      aria-label={`${PENDING_COUNT} menunggu persetujuan`}
+    >
+      {PENDING_COUNT}
+    </span>
+  );
+}
+
+function SideNavLink({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      className={({ isActive }) =>
+        `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
+          isActive
+            ? 'bg-primary-50 text-primary-700'
+            : 'text-ink-500 hover:bg-canvas hover:text-ink-900'
+        }`
+      }
+    >
+      <Icon size={20} aria-hidden />
+      <span>{item.label}</span>
+      {item.showPendingBadge && <PendingBadge />}
+    </NavLink>
+  );
+}
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2 px-3">
+      <div className="rounded-xl bg-primary-600 p-1.5 text-white">
+        <Compass size={20} aria-hidden />
+      </div>
+      <span className="text-lg font-bold text-ink-900">NiagaPilot</span>
+    </div>
+  );
+}
+
+/** Isi sidebar (dipakai di sidebar desktop dan drawer mobile). */
+function SidebarContent() {
+  const { me, signOut } = useAuth();
+  return (
+    <div className="flex h-full flex-col gap-6 p-4">
+      <Logo />
+      {me && (
+        <div className="rounded-xl bg-canvas px-3 py-2">
+          <p className="text-xs text-ink-500">Usaha</p>
+          <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
+          <p className="text-xs text-ink-500">{me.business.city}</p>
+        </div>
+      )}
+      <nav aria-label="Navigasi utama" className="flex flex-1 flex-col gap-1">
+        {NAV_ITEMS.map((item) => (
+          <SideNavLink key={item.to} item={item} />
+        ))}
+      </nav>
+      {me && (
+        <div className="border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2 px-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink-900">{me.user.fullName}</p>
+              <Badge tone={me.user.role === 'owner' ? 'primary' : 'neutral'}>
+                {me.user.role === 'owner' ? 'Pemilik' : <Term>Staff</Term>}
+              </Badge>
+            </div>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              aria-label="Keluar"
+              title="Keluar"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-500 hover:bg-canvas hover:text-danger-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+            >
+              <LogOut size={20} aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Layout aplikasi (DESIGN.md §3):
+ * - Desktop (≥1024px): sidebar kiri 240px, konten max-width 1280px.
+ * - Tablet/mobile: sidebar menjadi drawer + bottom bar 4 menu utama.
+ */
+export function AppLayout() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const location = useLocation();
+
+  // Tutup drawer setiap pindah halaman (penyesuaian state saat render, bukan efek).
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setDrawerOpen(false);
+  }
+
+  // Judul tab browser mengikuti halaman aktif.
+  useEffect(() => {
+    const item = NAV_ITEMS.find((i) => location.pathname.startsWith(i.to));
+    document.title = item ? `${item.plain} · NiagaPilot` : 'NiagaPilot';
+  }, [location.pathname]);
+
+  // Esc menutup drawer
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      {/* Sidebar desktop */}
+      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-border bg-surface lg:block">
+        <SidebarContent />
+      </aside>
+
+      {/* Top bar mobile */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-2 py-1 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Buka menu"
+          aria-expanded={drawerOpen}
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+        >
+          <Menu size={20} aria-hidden />
+        </button>
+        <Logo />
+        <span className="min-w-11" />
+      </header>
+
+      {/* Drawer mobile */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi"
+        >
+          <div
+            className="absolute inset-0 bg-ink-900/40"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden
+          />
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-surface shadow-lg">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Tutup menu"
+              className="absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+            >
+              <X size={20} aria-hidden />
+            </button>
+            <SidebarContent />
+          </div>
+        </div>
+      )}
+
+      {/* Konten */}
+      <main className="pb-24 lg:pb-0 lg:pl-60">
+        <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+          <Outlet />
+        </div>
+      </main>
+
+      {/* Bottom bar mobile: 4 menu utama */}
+      <nav
+        aria-label="Menu utama"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-surface lg:hidden"
+      >
+        {NAV_ITEMS.filter((i) => i.mobile).map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600 ${
+                  isActive ? 'text-primary-700' : 'text-ink-500'
+                }`
+              }
+            >
+              <Icon size={20} aria-hidden />
+              <span>{item.label}</span>
+              {item.showPendingBadge && PENDING_COUNT > 0 && (
+                <span
+                  className="absolute right-[calc(50%-20px)] top-1.5 h-2.5 w-2.5 rounded-full bg-accent-500"
+                  aria-hidden
+                />
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
