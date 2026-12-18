@@ -8,7 +8,7 @@ Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperb
 | Vite                      | web      | Build tool & dev server | MIT          |
 | Tailwind CSS              | web      | Styling                 | MIT          |
 | React Router              | web      | Routing                 | MIT          |
-| @supabase/supabase-js     | web      | Auth & Realtime         | MIT          |
+| @supabase/supabase-js | web, api | Auth & Realtime (web); verifikasi JWT & query service role (api) | MIT |
 | lucide-react              | web      | Ikon                    | ISC          |
 | Plus Jakarta Sans         | web      | Font (Google Fonts)     | SIL OFL 1.1  |
 | Express                   | api      | HTTP server             | MIT          |
