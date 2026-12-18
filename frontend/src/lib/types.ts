@@ -88,3 +88,66 @@ export interface Paged<T> {
   page: number;
   page_size: number;
 }
+
+// ---------- Analitik (F5) ----------
+export interface AnalyticsSummary {
+  days: number;
+  period_start: string;
+  revenue: number;
+  revenue_prev: number;
+  transactions: number;
+  transactions_prev: number;
+  units: number;
+  units_prev: number;
+  avg_ticket: number;
+  critical_stock: number;
+  out_of_stock: number;
+}
+
+export interface TrendPoint {
+  day: string;
+  revenue: number;
+  transactions: number;
+}
+
+export interface TopProduct {
+  product_id: string;
+  sku: string;
+  name: string;
+  category: string;
+  stock: number;
+  min_stock: number;
+  units: number;
+  revenue: number;
+  units_prev: number;
+}
+
+export interface CategorySales {
+  category: string;
+  units: number;
+  revenue: number;
+}
+
+export interface AreaSales {
+  area: string;
+  lat: number | null;
+  lng: number | null;
+  customers: number;
+  active_customers: number;
+  transactions: number;
+  revenue: number;
+}
+
+export type StockoutStatus = 'habis' | 'kritis' | 'segera_habis' | 'aman';
+export interface StockoutRow {
+  product_id: string;
+  sku: string;
+  name: string;
+  unit: string;
+  stock: number;
+  min_stock: number;
+  avg_daily: number;
+  days_left: number | null;
+  last_sold_at: string | null;
+  status: StockoutStatus;
+}

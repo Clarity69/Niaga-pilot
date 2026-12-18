@@ -5,15 +5,17 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { Input } from '../components/ui/Field';
+import { Input, Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Pagination } from '../components/ui/Pagination';
-import { TableSkeleton } from '../components/ui/Skeleton';
+import { Skeleton, TableSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/toast-context';
 import { CustomerFormModal } from '../features/customers/CustomerFormModal';
+import { CustomerMap } from '../features/customers/CustomerMap';
 import { useApi, useDebounced } from '../hooks/useApi';
 import { api } from '../lib/api';
-import type { Customer, Paged } from '../lib/types';
+import { formatNumber, formatRupiahShort } from '../lib/format';
+import type { AreaSales, Customer, Paged } from '../lib/types';
 
 const PAGE_SIZE = 20;
 const iconBtn =
@@ -30,6 +32,8 @@ export default function CustomersPage() {
   const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
   if (dq) params.set('q', dq);
   const { data, error, loading, reload } = useApi<Paged<Customer>>(`/api/customers?${params}`);
+  const [areaDays, setAreaDays] = useState(90);
+  const areas = useApi<{ data: AreaSales[] }>(`/api/analytics/by-area?days=${areaDays}`);
 
   async function remove(c: Customer) {
     if (
@@ -51,16 +55,76 @@ export default function CustomersPage() {
     <>
       <PageHeader
         title="Pelanggan"
-        description="Data pelanggan untuk pencatatan pesanan dan analisis wilayah."
+        description="Sebaran pelanggan per wilayah dan data pelanggan untuk pencatatan pesanan."
         actions={
           <Button icon={<Plus size={18} aria-hidden />} onClick={() => setEditing('new')}>
             Tambah pelanggan
           </Button>
         }
       />
-      <Card className="mb-6 flex items-center gap-3 p-4 text-sm text-ink-500">
-        <MapPinned size={20} className="text-primary-600" aria-hidden />
-        Peta sebaran pelanggan per wilayah akan tampil di sini pada fase F5.
+      <Card className="mb-6 p-5">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-ink-900">Sebaran pelanggan per area</h2>
+            <p className="text-xs text-ink-500">
+              Total belanja pelanggan terdaftar, {areaDays} hari terakhir.
+            </p>
+          </div>
+          <Select
+            value={areaDays}
+            onChange={(e) => setAreaDays(Number(e.target.value))}
+            className="sm:w-44"
+            aria-label="Periode peta"
+          >
+            <option value={30}>30 hari terakhir</option>
+            <option value={90}>90 hari terakhir</option>
+          </Select>
+        </div>
+        {areas.error ? (
+          <ErrorBanner message={areas.error} onRetry={areas.reload} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="h-96 lg:col-span-2">
+              {areas.data ? (
+                <CustomerMap areas={areas.data.data} />
+              ) : (
+                <Skeleton className="h-full w-full" />
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-900">
+                <MapPinned size={16} className="text-primary-600" aria-hidden /> Area teratas
+              </h3>
+              {areas.data ? (
+                <ol className="divide-y divide-border text-sm">
+                  {areas.data.data.slice(0, 7).map((a, i) => (
+                    <li key={a.area} className="flex items-center gap-3 py-2">
+                      <span className="w-5 text-right font-semibold tabular-nums text-ink-500">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-ink-900">{a.area}</p>
+                        <p className="text-xs text-ink-500 tabular-nums">
+                          {formatNumber(a.customers)} pelanggan · {formatNumber(a.transactions)}{' '}
+                          transaksi
+                        </p>
+                      </div>
+                      <span className="font-semibold tabular-nums text-ink-900">
+                        {formatRupiahShort(Number(a.revenue))}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </Card>
       <Card>
         <div className="border-b border-border p-4">

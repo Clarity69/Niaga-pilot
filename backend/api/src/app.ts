@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { HttpError } from './lib/http.js';
+import { analyticsRouter } from './routes/analytics.js';
 import { customersRouter } from './routes/customers.js';
 import { meRouter } from './routes/me.js';
 import { productsRouter } from './routes/products.js';
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/customers', customersRouter);
   app.use('/api/suppliers', suppliersRouter);
   app.use('/api/purchase-orders', purchaseOrdersRouter);
+  app.use('/api/analytics', analyticsRouter);
 
   // 404 untuk rute yang tidak dikenal
   app.use((_req, res) => {

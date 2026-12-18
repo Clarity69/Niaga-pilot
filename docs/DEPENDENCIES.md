@@ -10,6 +10,9 @@ Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperb
 | React Router              | web      | Routing                 | MIT          |
 | @supabase/supabase-js | web, api | Auth & Realtime (web); verifikasi JWT & query service role (api) | MIT |
 | lucide-react              | web      | Ikon                    | ISC          |
+| Recharts | web | Grafik dashboard | MIT |
+| Leaflet | web | Peta sebaran pelanggan | BSD-2-Clause |
+| OpenStreetMap (tile) | web | Peta dasar, atribusi ditampilkan di peta | Data ODbL 1.0; tile sesuai Tile Usage Policy OSMF |
 | Plus Jakarta Sans         | web      | Font (Google Fonts)     | SIL OFL 1.1  |
 | Express                   | api      | HTTP server             | MIT          |
 | zod                       | api      | Validasi input & env    | MIT          |
@@ -26,3 +29,5 @@ Daftar ini dipakai untuk README dan pitch deck (wajib menurut guidebook). Diperb
 | pytest                    | ai       | Test                    | MIT          |
 | Faker | seed | Data sintetis (locale id_ID) | MIT |
 | PostgreSQL / Supabase | db | Database, Auth, Realtime, Storage | PostgreSQL License / Apache-2.0 |
+
+> `react-leaflet` sengaja tidak dipakai: versi terbaru berlisensi Hippocratic-2.1 (bukan lisensi OSI). Peta memakai Leaflet langsung.
