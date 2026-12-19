@@ -206,7 +206,7 @@ usaha demo. Menjalankan `generate.py` ulang akan mengembalikan data ke kondisi a
 
 | Sumber                                | Isi                                                                                                               |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Asli** (kasir Hugo Rumah Arem Arem) | Nama usaha, 27 produk beserta harga dan kategori, 155 transaksi sejak 1 Des 2026. Dipakai **dengan izin pemilik** |
+| **Asli** (kasir Hugo Rumah Arem Arem) | Nama usaha, 27 produk beserta harga dan kategori, 186 transaksi sejak 1 Des 2026 (backup 19 Des). Dipakai **dengan izin pemilik** |
 | **Dilengkapi**                        | Harga pokok yang kosong, satuan, SKU, dan perbaikan ejaan nama produk                                             |
 | **Sintetis**                          | Riwayat 90 hari yang dibangkitkan dari pola keranjang dan jam ramai asli, serta skenario stok habis               |
 | **Fiktif**                            | Semua data pribadi: pelanggan, kontak _supplier_, dan akun demo (Faker `id_ID`)                                   |

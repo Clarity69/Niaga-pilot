@@ -12,7 +12,7 @@
    "category": "Non Coffe",
    "price": 5000,
    "cost": 0,
-   "stock": 9
+   "stock": 4
   },
   {
    "pos_id": 3,
@@ -21,7 +21,7 @@
    "category": "coffe",
    "price": 15000,
    "cost": 6000,
-   "stock": 31
+   "stock": 28
   },
   {
    "pos_id": 4,
@@ -55,7 +55,7 @@
    "sku": "K005",
    "name": "Butterscotch Coffe",
    "category": "KopSus",
-   "price": 25000,
+   "price": 20000,
    "cost": 16000,
    "stock": 94
   },
@@ -66,7 +66,7 @@
    "category": "KopSus",
    "price": 25000,
    "cost": 18000,
-   "stock": 95
+   "stock": 92
   },
   {
    "pos_id": 9,
@@ -120,7 +120,7 @@
    "category": "Non Coffe",
    "price": 18000,
    "cost": 10000,
-   "stock": 96
+   "stock": 95
   },
   {
    "pos_id": 15,
@@ -147,7 +147,7 @@
    "category": "Tea series",
    "price": 15000,
    "cost": 10000,
-   "stock": 97
+   "stock": 95
   },
   {
    "pos_id": 18,
@@ -156,7 +156,7 @@
    "category": "Tea series",
    "price": 15000,
    "cost": 10000,
-   "stock": 94
+   "stock": 93
   },
   {
    "pos_id": 19,
@@ -183,7 +183,7 @@
    "category": "Arem",
    "price": 8000,
    "cost": 0,
-   "stock": 28
+   "stock": 99
   },
   {
    "pos_id": 22,
@@ -192,7 +192,7 @@
    "category": null,
    "price": 8000,
    "cost": 0,
-   "stock": 54
+   "stock": 7
   },
   {
    "pos_id": 23,
@@ -201,7 +201,7 @@
    "category": "Arem",
    "price": 8000,
    "cost": 0,
-   "stock": 43
+   "stock": 93
   },
   {
    "pos_id": 24,
@@ -210,7 +210,7 @@
    "category": "Arem",
    "price": 10000,
    "cost": 0,
-   "stock": 70
+   "stock": 54
   },
   {
    "pos_id": 25,
@@ -219,7 +219,7 @@
    "category": "Arem",
    "price": 8000,
    "cost": 0,
-   "stock": 22
+   "stock": 11
   },
   {
    "pos_id": 26,
@@ -228,7 +228,7 @@
    "category": "Arem",
    "price": 11000,
    "cost": 0,
-   "stock": 92
+   "stock": 64
   },
   {
    "pos_id": 27,
@@ -4142,6 +4142,780 @@
      "pos_product_id": 24,
      "qty": 3,
      "price": 10000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-14T23:16:10.146389Z",
+   "total": 110000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 5,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 3,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 5,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-14T23:39:17.815929Z",
+   "total": 48000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 22,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 25,
+     "qty": 2,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-14T23:43:43.442974Z",
+   "total": 32000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 25,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T00:30:18.679404Z",
+   "total": 40000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 22,
+     "qty": 5,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T00:59:47.871400Z",
+   "total": 48000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 25,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 23,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 2,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T01:37:33.760978Z",
+   "total": 58000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 22,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 3,
+     "qty": 1,
+     "price": 15000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T01:51:25.211323Z",
+   "total": 80000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 5,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 25,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 3,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T02:21:50.001320Z",
+   "total": 29000,
+   "discount": 5000,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 18,
+     "qty": 1,
+     "price": 15000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T03:57:17.341908Z",
+   "total": 30000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 3,
+     "qty": 2,
+     "price": 15000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T05:29:57.674895Z",
+   "total": 41000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 8,
+     "qty": 1,
+     "price": 25000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T05:36:22.829087Z",
+   "total": 34000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 1,
+     "qty": 2,
+     "price": 5000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-15T07:11:53.973641Z",
+   "total": 107000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 8,
+     "qty": 2,
+     "price": 25000
+    },
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 17,
+     "qty": 2,
+     "price": 15000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T00:32:19.693893Z",
+   "total": 51000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 4,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T00:41:49.172888Z",
+   "total": 51000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T00:46:36.779436Z",
+   "total": 38000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 2,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T01:34:47.919651Z",
+   "total": 104000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 6,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 7,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T03:03:42.250038Z",
+   "total": 135000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 25,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 3,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 3,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 3,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T08:32:44.989192Z",
+   "total": 29000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 25,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 1,
+     "qty": 2,
+     "price": 5000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-17T01:48:04.752065Z",
+   "total": 58000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 26,
+     "qty": 2,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 2,
+     "price": 10000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-17T05:47:12.218712Z",
+   "total": 45000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 1,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-17T05:47:26.066696Z",
+   "total": 35000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T00:26:05.625307Z",
+   "total": 24000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T00:49:09.039298Z",
+   "total": 24000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 3,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T01:05:43.789994Z",
+   "total": 105000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 3,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 3,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T01:19:17.830851Z",
+   "total": 74000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 22,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 2,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 2,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T02:18:25.483171Z",
+   "total": 49000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 26,
+     "qty": 3,
+     "price": 11000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 2,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T02:25:27.989452Z",
+   "total": 36000,
+   "discount": 0,
+   "payment": "cash",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 24,
+     "qty": 2,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T02:46:20.579539Z",
+   "total": 46000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 2,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T02:48:38.306564Z",
+   "total": 47000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 21,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 1,
+     "qty": 1,
+     "price": 5000
+    },
+    {
+     "pos_product_id": 14,
+     "qty": 1,
+     "price": 18000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-18T23:53:33.651886Z",
+   "total": 106000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 4,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 21,
+     "qty": 2,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 2,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 2,
+     "price": 11000
+    }
+   ]
+  },
+  {
+   "at": "2026-12-19T00:12:29.423395Z",
+   "total": 37000,
+   "discount": 0,
+   "payment": "external",
+   "cashier": "owner",
+   "items": [
+    {
+     "pos_product_id": 23,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 22,
+     "qty": 1,
+     "price": 8000
+    },
+    {
+     "pos_product_id": 24,
+     "qty": 1,
+     "price": 10000
+    },
+    {
+     "pos_product_id": 26,
+     "qty": 1,
+     "price": 11000
     }
    ]
   }

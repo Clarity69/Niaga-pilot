@@ -3,8 +3,8 @@ Generator data demo NiagaPilot (AGENT.md §8) — berbasis data ASLI Hugo Rumah 
 
 Sumber data:
   * ASLI (data/hugo_pos.json, diekstrak dari backup aplikasi kasir NEXPOS lewat extract_nexpos.py):
-      katalog 27 produk, harga jual, harga modal minuman, dan 155 transaksi 1–14 Des 2026
-      (2 minggu, toko tutup hari Minggu). Dipakai apa adanya, hanya digeser per minggu utuh
+      katalog 27 produk, harga jual, harga modal minuman, dan 186 transaksi 1–19 Des 2026
+      (±3 minggu, toko tutup hari Minggu; transaksi hari berjalan diabaikan). Dipakai apa adanya, hanya digeser per minggu utuh
       supaya tetap berakhir dalam 7 hari terakhir (hari dalam seminggu tidak berubah).
   * DILENGKAPI (data kosong/kurang di kasir): kategori yang kosong, perbaikan ejaan nama, SKU yang
       hilang, harga modal arem-arem & camilan (±55–63% harga jual), satuan, stok minimum, supplier,
@@ -156,6 +156,7 @@ class Dataset:
     sale_items: list[dict] = field(default_factory=list)
     movements: list[dict] = field(default_factory=list)
     real_days: tuple[date, date] | None = None
+    real_count: int = 0
 
 
 def at(day: date, hour: int, minute: int = 0) -> datetime:
@@ -226,13 +227,16 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
     cust_weights = [min(rng.paretovariate(1.5), 4.0) for _ in ds.customers]
 
     # --- Data asli: geser per minggu utuh agar berakhir dalam 7 hari terakhir (≤ kemarin)
-    real_dt = [datetime.fromisoformat(s["at"]).astimezone(TZ) for s in REAL["sales"]]
+    # Transaksi hari berjalan belum lengkap (backup bisa diambil siang hari) → diabaikan
+    real_sales = [s for s in REAL["sales"] if datetime.fromisoformat(s["at"]).astimezone(TZ).date() < today]
+    real_dt = [datetime.fromisoformat(s["at"]).astimezone(TZ) for s in real_sales]
     real_end = max(real_dt).date()
     shift = timedelta(weeks=((today - timedelta(days=1)) - real_end).days // 7)
     real_start, real_end = min(real_dt).date() + shift, real_end + shift
     ds.real_days = (real_start, real_end)
+    ds.real_count = len(real_sales)
     real_by_day: dict[date, list[tuple[datetime, dict]]] = defaultdict(list)
-    for ts, s in zip(real_dt, REAL["sales"]):
+    for ts, s in zip(real_dt, real_sales):
         real_by_day[(ts + shift).date()].append((ts + shift, s))
     real_demand = {d: Counter() for d in real_by_day}
     for d, rows in real_by_day.items():
@@ -240,7 +244,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
             for i in s["items"]:
                 real_demand[d][i["pos_product_id"]] += i["qty"]
     # Keranjang & jam belanja asli untuk membangkitkan hari sintetis
-    baskets = [s for s in REAL["sales"]]
+    baskets = list(real_sales)
     clock = [(ts.hour, ts.minute) for ts in real_dt]
     drinks = [p for p in ds.products if p.unit == "cup"]
 
@@ -422,7 +426,7 @@ def summarize(ds: Dataset) -> None:
     rp = lambda v: f"Rp{v:,.0f}".replace(",", ".")
     print(f"Bisnis       : {ds.business['name']} ({ds.business['city']})")
     if ds.real_days:
-        print(f"Data asli    : {ds.real_days[0]:%d %b} – {ds.real_days[1]:%d %b} ({len(REAL['sales'])} transaksi kasir)")
+        print(f"Data asli    : {ds.real_days[0]:%d %b} – {ds.real_days[1]:%d %b} ({ds.real_count} transaksi kasir)")
     print(f"Jumlah       : {len(ds.products)} produk, {len(ds.suppliers)} supplier, {len(ds.customers)} pelanggan,"
           f" {len(ds.sales)} transaksi, {len(ds.sale_items)} item, {len(ds.movements)} mutasi stok")
     change = (rev["ini"] - rev["lalu"]) / rev["lalu"] * 100 if rev["lalu"] else 0
