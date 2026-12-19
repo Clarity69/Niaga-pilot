@@ -44,10 +44,8 @@
   --color-panel: oklch(30% 0.045 192);
   --color-scrim: oklch(22% 0.014 205);
   --color-on-accent: oklch(22% 0.014 205);
-  /* Identitas usaha (logo Hugo di sidebar); nilai dari papan nama toko */
-  --color-brand-green: oklch(45% 0.1 150);
-  --color-brand-gold: oklch(63% 0.1 80);
-  --font-brand: Georgia, 'Times New Roman', serif;
+  /* Pelat di belakang logo usaha: transparan di mode terang, terang di mode gelap */
+  --color-brand-plate: oklch(97.6% 0.006 190 / 0);
   --color-panel-ink: oklch(97% 0.01 186);
   --color-panel-muted: oklch(86% 0.035 186);
 
@@ -112,8 +110,7 @@
     --color-on-primary: oklch(17% 0.02 190);
     --color-panel: oklch(23% 0.03 192);
     --color-scrim: oklch(8% 0.01 200);
-    --color-brand-green: oklch(74% 0.12 150);
-    --color-brand-gold: oklch(80% 0.1 82);
+    --color-brand-plate: oklch(95% 0.008 190);
     --color-on-accent: oklch(18% 0.02 60);
     --shadow-sm: 0 0 0 1px var(--color-border);
     --shadow-lg: 0 0 0 1px var(--color-border);
@@ -147,8 +144,7 @@
       --color-border: oklch(31% 0.014 200);
       --color-on-primary: oklch(17% 0.02 190);
       --color-panel: oklch(23% 0.03 192);
-      --color-brand-green: oklch(74% 0.12 150);
-      --color-brand-gold: oklch(80% 0.1 82);
+      --color-brand-plate: oklch(95% 0.008 190);
       --color-on-accent: oklch(18% 0.02 60);
       --color-scrim: oklch(8% 0.01 200);
       --shadow-sm: 0 0 0 1px var(--color-border);

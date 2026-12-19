@@ -65,7 +65,7 @@ function SidebarContent() {
           <p className="text-xs text-ink-500">Usaha</p>
           <BusinessMark
             name={me.business.name}
-            className="my-1.5 w-32"
+            className="my-1.5 w-36 px-1.5 py-1"
             fallback={
               <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
             }
