@@ -6,7 +6,6 @@ import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
-import { AskAgentCard } from '../features/dashboard/AskAgentCard';
 import { AttentionCard } from '../features/dashboard/AttentionCard';
 import { CategoryDonut } from '../features/dashboard/CategoryDonut';
 import { ChartCard } from '../features/dashboard/ChartCard';
@@ -51,7 +50,7 @@ export default function DashboardPage() {
         title={<>Halo, {firstName}</>}
         description={
           <>
-            Ringkasan {me?.business.name} · {formatDate(new Date())}
+            Ringkasan {me?.business.name}, {formatDate(new Date())}
           </>
         }
         actions={
@@ -79,7 +78,10 @@ export default function DashboardPage() {
       )}
       {!summary.error && <AttentionCard summary={s} stock={stockout.data?.data} />}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Angka 7 hari terakhir"
+        className="mb-6 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 xl:grid-cols-4"
+      >
         <KpiCard
           icon={Wallet}
           label="Omzet 7 hari terakhir"
@@ -119,11 +121,11 @@ export default function DashboardPage() {
                 : 'Semua stok aman')
           }
         />
-      </div>
+      </section>
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-3">
+      <div className="mb-6 grid gap-6 xl:grid-cols-12">
         <ChartCard
-          className="xl:col-span-2"
+          className="xl:col-span-7"
           title="Tren omzet harian"
           subtitle={`${period} hari terakhir`}
           loading={trend.loading && !trend.data}
@@ -132,7 +134,23 @@ export default function DashboardPage() {
         >
           {trend.data && <TrendChart data={trend.data.data} />}
         </ChartCard>
-        <AskAgentCard />
+        <Card className="p-5 xl:col-span-5">
+          <h2 className="text-lg font-semibold text-ink-900">Stok kritis & perkiraan habis</h2>
+          <p className="mb-2 text-xs text-ink-500">
+            Perkiraan dari rata-rata penjualan 14 hari terakhir.
+          </p>
+          {stockout.error ? (
+            <ErrorBanner message={stockout.error} onRetry={stockout.reload} />
+          ) : stockout.loading && !stockout.data ? (
+            <div className="flex flex-col gap-3 py-2">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : (
+            stockout.data && <CriticalStockList rows={stockout.data.data} />
+          )}
+        </Card>
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
@@ -157,24 +175,6 @@ export default function DashboardPage() {
           {categories.data && <CategoryDonut data={categories.data.data} />}
         </ChartCard>
       </div>
-
-      <Card className="p-5">
-        <h2 className="font-semibold text-ink-900">Stok kritis & perkiraan habis</h2>
-        <p className="mb-2 text-xs text-ink-500">
-          Perkiraan dari rata-rata penjualan 14 hari terakhir.
-        </p>
-        {stockout.error ? (
-          <ErrorBanner message={stockout.error} onRetry={stockout.reload} />
-        ) : stockout.loading && !stockout.data ? (
-          <div className="flex flex-col gap-3 py-2">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : (
-          stockout.data && <CriticalStockList rows={stockout.data.data} />
-        )}
-      </Card>
     </>
   );
 }

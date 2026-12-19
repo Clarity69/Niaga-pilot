@@ -1,57 +1,131 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (docs/DESIGN.md) · redesign: full · scope: app
+ * paper: oklch(97.6% 0.006 190) · accent: oklch(51.1% 0.086 186.4) · display: Plus Jakarta Sans · body: Plus Jakarta Sans
+ * nav: kept (sidebar, 9 destinations, drawer under 64rem) · signature: the agent's decision trail (findings, plan, proposed action, your call)
+ * states: loading, empty, error, full, awaiting approval · axes: light/geometric-sans/chromatic-teal · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app shell kept by request; the screens differ by what leads (the brief, the run, the queue), not by chrome */
+/* Hallmark · retitled headings that held one italic foreign word (38i, user chose Indonesian heads; foreign terms in body text stay italic per the guidebook) */
 @import 'tailwindcss';
 
 /*
- * Token visual dari docs/DESIGN.md §2.
- * Tailwind v4 menyimpan konfigurasi tema di CSS (@theme), pengganti tailwind.config.
- * Jangan menulis hex acak di komponen — pakai kelas token ini (mis. bg-primary-600, text-ink-500).
+ * Token visual dari docs/DESIGN.md §2, dicampur ulang dalam OKLCH (Hallmark).
+ * Netral dirona ke arah teal brand (hue 190) agar tidak memakai abu-abu bawaan Tailwind.
+ * Tailwind v4 menyimpan tema di CSS (@theme). Jangan menulis warna acak di komponen:
+ * pakai kelas token ini (mis. bg-primary-600, text-ink-500).
  */
 @theme {
-  /* Animasi masuk halus untuk langkah agent & kartu baru (DESIGN.md §5: 150ms, hormati reduced-motion) */
-  --animate-enter: enter 150ms ease-out;
+  --animate-enter: enter 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
 
-  --color-primary-50: #f0fdfa;
-  --color-primary-600: #0f766e;
-  --color-primary-700: #115e59;
-  --color-accent-500: #f59e0b;
-  --color-accent-700: #b45309; /* teks di atas latar accent (kontras AA) */
-  --color-success-600: #16a34a;
-  --color-danger-600: #dc2626;
-  --color-info-600: #2563eb;
-  --color-ink-900: #0f172a;
-  --color-ink-500: #64748b;
-  --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-border: #e2e8f0;
+  /* Brand */
+  --color-primary-50: oklch(97% 0.018 186);
+  --color-primary-100: oklch(93% 0.03 186);
+  --color-primary-600: oklch(51.1% 0.086 186.4);
+  --color-primary-700: oklch(43.7% 0.071 188.2);
+  --color-primary-900: oklch(30% 0.045 192);
+  --color-accent-500: oklch(76.9% 0.165 70.1);
+  --color-accent-700: oklch(52% 0.14 52); /* teks di atas latar accent (kontras AA) */
+  --color-focus: oklch(52% 0.11 186);
+
+  /* Status */
+  --color-success-600: oklch(50% 0.13 150);
+  --color-danger-600: oklch(52% 0.19 27);
+  --color-info-600: oklch(50% 0.16 255);
+
+  /* Netral, dirona ke teal */
+  --color-ink-900: oklch(22% 0.014 205);
+  --color-ink-700: oklch(36% 0.014 205);
+  --color-ink-500: oklch(50% 0.014 205);
+  --color-surface: oklch(99.6% 0.003 190);
+  --color-canvas: oklch(97.6% 0.006 190);
+  --color-well: oklch(95.2% 0.008 190);
+  --color-border: oklch(90.5% 0.01 190);
+  --color-on-primary: oklch(99% 0.006 186);
 
   /* Warna grafik Recharts, berurutan */
-  --color-chart-1: #0f766e;
-  --color-chart-2: #f59e0b;
-  --color-chart-3: #2563eb;
-  --color-chart-4: #db2777;
-  --color-chart-5: #7c3aed;
-  --color-chart-6: #64748b;
+  --color-chart-1: oklch(51.1% 0.086 186.4);
+  --color-chart-2: oklch(76.9% 0.165 70.1);
+  --color-chart-3: oklch(52% 0.12 245);
+  --color-chart-4: oklch(58% 0.15 12);
+  --color-chart-5: oklch(55% 0.11 300);
+  --color-chart-6: oklch(64% 0.012 205);
+
+  /* Skala huruf aplikasi, rasio 1,2 dari 16px */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.44rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.728rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.074rem;
+  --text-3xl--line-height: 1.12;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
     @apply bg-canvas text-ink-900 font-sans antialiased;
+    scrollbar-color: var(--color-border) var(--color-canvas);
+  }
+  body {
+    caret-color: var(--color-primary-600);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary-600) 22%, transparent);
+  }
+  /* Cincin fokus tampil seketika, tidak pernah dianimasikan */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+    font-synthesis: none;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled):active,
+  a:active {
+    transform: translateY(1px);
   }
 }
 
 /* Hormati preferensi gerak minimal pengguna (DESIGN.md §5) */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.keep-motion),
+  *:not(.keep-motion)::before,
+  *:not(.keep-motion)::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:not(:disabled):active,
+  a:active {
+    transform: none;
   }
 }
 
 @keyframes enter {
   from {
-    opacity: 0;
+    opacity: 0.4;
     transform: translateY(4px);
   }
   to {

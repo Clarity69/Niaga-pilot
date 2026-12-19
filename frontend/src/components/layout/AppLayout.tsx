@@ -44,7 +44,7 @@ function SideNavLink({ item }: { item: NavItem }) {
 function Logo() {
   return (
     <div className="flex items-center gap-2 px-3">
-      <div className="rounded-xl bg-primary-600 p-1.5 text-white">
+      <div className="rounded-xl bg-primary-600 p-1.5 text-on-primary">
         <Compass size={20} aria-hidden />
       </div>
       <span className="text-lg font-bold text-ink-900">NiagaPilot</span>

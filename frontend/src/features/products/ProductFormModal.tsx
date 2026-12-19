@@ -168,7 +168,7 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
           className="sm:col-span-2"
         >
           <Select value={form.supplier_id} onChange={set('supplier_id')}>
-            <option value="">— Tidak ada —</option>
+            <option value="">Tidak ada</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}

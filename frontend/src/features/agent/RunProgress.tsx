@@ -90,8 +90,8 @@ export function RunProgress({ run }: { run: AgentRunDetail }) {
         aria-label="Kemajuan agent"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${tone}`}
-          style={{ width: `${Math.max(pct, active ? 6 : 0)}%` }}
+          className={`h-full w-full origin-left rounded-full transition-transform duration-500 ease-out ${tone}`}
+          style={{ transform: `scaleX(${Math.max(pct, active ? 6 : 0) / 100})` }}
         />
       </div>
     </div>

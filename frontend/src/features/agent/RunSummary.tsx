@@ -89,8 +89,8 @@ export function RunSummary({ run }: { run: AgentRunDetail }) {
       className="rounded-2xl border border-border bg-surface p-5"
       aria-labelledby="summary-title"
     >
-      <h2 id="summary-title" className="mb-3 font-semibold text-ink-900">
-        {run.status === 'awaiting_approval' ? 'Temuan sementara' : 'Ringkasan agent'}
+      <h2 id="summary-title" className="mb-3 text-lg font-semibold text-ink-900">
+        {run.status === 'awaiting_approval' ? 'Temuan sementara' : 'Ringkasan'}
       </h2>
       {body}
       {run.status === 'awaiting_approval' && (
@@ -107,7 +107,7 @@ export function RunSummary({ run }: { run: AgentRunDetail }) {
               <Link
                 key={type}
                 to={m.to}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-ink-900 hover:border-primary-600 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-ink-900 transition-colors duration-[120ms] hover:border-primary-600 hover:bg-primary-50"
               >
                 <m.icon size={14} aria-hidden /> {m.label}
                 {count > 1 && <span className="tabular-nums text-ink-500">({count})</span>}

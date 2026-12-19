@@ -1,4 +1,4 @@
-import { Bot, History, Lock, Send, Sparkles } from 'lucide-react';
+import { Bot, History, Lock, Send } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../auth/useAuth';
@@ -107,121 +107,127 @@ export default function AgentPage() {
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-5">
-        {/* Kiri 60%: instruksi, ringkasan, persetujuan */}
-        <div className={`flex flex-col gap-6 ${runId ? 'xl:col-span-3' : 'xl:col-span-5'}`}>
-          <Card className="p-5">
-            <form onSubmit={submit}>
-              <label
-                htmlFor="instruction"
-                className="mb-2 flex items-center gap-2 font-semibold text-ink-900"
-              >
-                <Bot size={18} className="text-primary-600" aria-hidden /> Instruksi untuk{' '}
-                <Term>agent</Term>
-              </label>
-              <Textarea
-                ref={inputRef}
-                id="instruction"
-                rows={3}
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit();
-                }}
-                placeholder="Contoh: Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?"
-                maxLength={500}
-                disabled={!isOwner}
-              />
-              <div className="mt-3 flex flex-wrap gap-2">
-                {SUGGESTED_INSTRUCTIONS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={!isOwner}
-                    onClick={() => {
-                      setInstruction(s);
-                      inputRef.current?.focus();
-                    }}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-left text-xs text-ink-900 hover:border-primary-600 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <Sparkles size={12} className="text-accent-500" aria-hidden /> {s}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-                {!isOwner ? (
-                  <p className="flex items-center gap-1 text-xs text-ink-500">
-                    <Lock size={12} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
-                  </p>
-                ) : busy ? (
-                  <p className="text-xs text-ink-500">
-                    Tunggu sampai instruksi sebelumnya selesai.
-                  </p>
-                ) : (
-                  <p className="text-xs text-ink-500">
-                    Ctrl + Enter untuk mengirim
-                    {quota.data && (
-                      <>
-                        {' · '}
-                        <span
-                          className={
-                            quota.data.data.remaining <= 2 ? 'font-semibold text-danger-600' : ''
-                          }
-                        >
-                          sisa {quota.data.data.remaining} dari {quota.data.data.limit} instruksi
-                          jam ini
-                        </span>
-                      </>
-                    )}
-                  </p>
-                )}
-                <Button
-                  type="submit"
-                  icon={<Send size={16} aria-hidden />}
-                  loading={submitting}
-                  disabled={!isOwner || busy || instruction.trim().length < 5}
+      <Card className="mb-6 p-5">
+        <form onSubmit={submit}>
+          <label
+            htmlFor="instruction"
+            className="mb-2 flex items-center gap-2 font-semibold text-ink-900"
+          >
+            <Bot size={18} className="text-primary-600" aria-hidden /> Instruksi untuk{' '}
+            <Term>agent</Term>
+          </label>
+          <Textarea
+            ref={inputRef}
+            id="instruction"
+            rows={2}
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit();
+            }}
+            placeholder="Contoh: Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?"
+            maxLength={500}
+            disabled={!isOwner}
+          />
+          <div className="mt-3 flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2" aria-label="Contoh instruksi">
+              {SUGGESTED_INSTRUCTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={!isOwner}
+                  onClick={() => {
+                    setInstruction(s);
+                    inputRef.current?.focus();
+                  }}
+                  className="inline-flex min-h-9 items-center rounded-full bg-well px-3 text-left text-sm text-ink-700 transition-colors duration-[120ms] hover:bg-primary-100 hover:text-primary-900 disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  Jalankan <Term>agent</Term>
-                </Button>
-              </div>
-            </form>
-          </Card>
-
-          {history.error && <ErrorBanner message={history.error} onRetry={history.reload} />}
-          {detail.error && <ErrorBanner message={detail.error} onRetry={detail.reload} />}
-
-          {!runId && history.data && <HowItWorks />}
-
-          {runId && !run && !detail.error && <Skeleton className="h-40 w-full" />}
-
-          {run && (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs text-ink-500">{formatDateTime(run.created_at)}</p>
-                  <p className="text-lg font-semibold text-ink-900">“{run.instruction}”</p>
-                </div>
-                <Badge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].text}</Badge>
-              </div>
-              <RunProgress run={run} />
-              <RunSummary run={run} />
-              {run.pending_actions.length > 0 && (
-                <section aria-labelledby="actions-title" className="flex flex-col gap-4">
-                  <h2 id="actions-title" className="font-semibold text-ink-900">
-                    Aksi yang diajukan <Term>agent</Term>
-                  </h2>
-                  {run.pending_actions.map((a) => (
-                    <ApprovalCard key={a.id} action={a} onDecided={detail.reload} />
-                  ))}
-                </section>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+              {!isOwner ? (
+                <p className="flex items-center gap-1 text-xs text-ink-500">
+                  <Lock size={12} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
+                </p>
+              ) : busy ? (
+                <p className="text-xs text-ink-500">Tunggu sampai instruksi sebelumnya selesai.</p>
+              ) : (
+                <p className="text-right text-xs text-ink-500">
+                  Ctrl + Enter untuk mengirim
+                  {quota.data && (
+                    <span
+                      className={`block ${
+                        quota.data.data.remaining <= 2 ? 'font-semibold text-danger-600' : ''
+                      }`}
+                    >
+                      Sisa {quota.data.data.remaining} dari {quota.data.data.limit} instruksi jam
+                      ini
+                    </span>
+                  )}
+                </p>
               )}
-            </>
-          )}
-        </div>
+              <Button
+                type="submit"
+                icon={<Send size={16} aria-hidden />}
+                loading={submitting}
+                disabled={!isOwner || busy || instruction.trim().length < 5}
+              >
+                Jalankan <Term>agent</Term>
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Card>
 
-        {/* Kanan 40%: timeline eksekusi (di ponsel tampil setelah hasil, sebelum riwayat) */}
-        {runId && (
-          <div className="xl:col-span-2">
+      {history.error && (
+        <div className="mb-6">
+          <ErrorBanner message={history.error} onRetry={history.reload} />
+        </div>
+      )}
+      {detail.error && (
+        <div className="mb-6">
+          <ErrorBanner message={detail.error} onRetry={detail.reload} />
+        </div>
+      )}
+
+      {!runId && history.data && <HowItWorks />}
+
+      {runId && (
+        <div className="grid gap-6 xl:grid-cols-12">
+          {/* Kiri: instruksi yang sedang dikerjakan, kemajuan, temuan, aksi */}
+          <div className="flex min-w-0 flex-col gap-6 xl:col-span-7">
+            {!run && !detail.error && <Skeleton className="h-40 w-full" />}
+            {run && (
+              <>
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink-500">
+                      <time dateTime={run.created_at}>{formatDateTime(run.created_at)}</time>
+                    </p>
+                    <h2 className="mt-1 text-xl font-bold text-ink-900">“{run.instruction}”</h2>
+                  </div>
+                  <Badge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].text}</Badge>
+                </header>
+                <RunProgress run={run} />
+                <RunSummary run={run} />
+                {run.pending_actions.length > 0 && (
+                  <section aria-labelledby="actions-title" className="flex flex-col gap-4">
+                    <h2 id="actions-title" className="text-lg font-semibold text-ink-900">
+                      Aksi yang diajukan
+                    </h2>
+                    {run.pending_actions.map((a) => (
+                      <ApprovalCard key={a.id} action={a} onDecided={detail.reload} />
+                    ))}
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Kanan: rencana dan riwayat langkah (di ponsel tampil setelah hasil) */}
+          <div className="min-w-0 xl:col-span-5">
             <Card className="flex flex-col gap-6 p-5 xl:sticky xl:top-6">
               {run ? (
                 <>
@@ -233,35 +239,63 @@ export default function AgentPage() {
               )}
             </Card>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {history.data && history.data.data.length > 0 && (
-        <Card className="mt-6 p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink-900">
-            <History size={18} aria-hidden /> Riwayat instruksi
+        <section aria-labelledby="history-title" className="mt-8">
+          <h2
+            id="history-title"
+            className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink-900"
+          >
+            <History size={18} className="text-ink-500" aria-hidden /> Riwayat instruksi
           </h2>
-          <ul className="divide-y divide-border">
-            {history.data.data.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  onClick={() => setParams({ run: r.id })}
-                  aria-current={r.id === runId ? 'true' : undefined}
-                  className={`flex min-h-11 w-full items-center gap-3 px-2 py-2 text-left text-sm hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
-                    r.id === runId ? 'bg-primary-50' : ''
-                  }`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-ink-900">{r.instruction}</span>
-                    <span className="text-xs text-ink-500">{formatDateTime(r.created_at)}</span>
-                  </span>
-                  <Badge tone={RUN_STATUS[r.status].tone}>{RUN_STATUS[r.status].text}</Badge>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
+          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+            <table className="w-full text-sm">
+              <thead className="text-left text-sm text-ink-500">
+                <tr className="border-b border-border">
+                  <th scope="col" className="w-full px-4 py-2 font-medium">
+                    Instruksi
+                  </th>
+                  <th
+                    scope="col"
+                    className="hidden px-4 py-2 font-medium whitespace-nowrap sm:table-cell"
+                  >
+                    Waktu
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {history.data.data.map((r) => (
+                  <tr key={r.id} className={r.id === runId ? 'bg-primary-50' : 'hover:bg-canvas'}>
+                    <td className="w-full max-w-0 px-4 py-1">
+                      <button
+                        type="button"
+                        onClick={() => setParams({ run: r.id })}
+                        aria-current={r.id === runId ? 'true' : undefined}
+                        className="flex min-h-11 w-full flex-col justify-center text-left"
+                      >
+                        <span className="block truncate text-ink-900">{r.instruction}</span>
+                        <span className="text-xs text-ink-500 sm:hidden">
+                          {formatDateTime(r.created_at)}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="hidden px-4 py-1 whitespace-nowrap text-ink-500 tabular-nums sm:table-cell">
+                      {formatDateTime(r.created_at)}
+                    </td>
+                    <td className="px-4 py-1 text-right whitespace-nowrap">
+                      <Badge tone={RUN_STATUS[r.status].tone}>{RUN_STATUS[r.status].text}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </>
   );

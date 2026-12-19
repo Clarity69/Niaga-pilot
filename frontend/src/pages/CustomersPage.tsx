@@ -165,7 +165,7 @@ export default function CustomersPage() {
           <>
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
               <table className="w-full text-sm">
-                <thead className="bg-canvas text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+                <thead className="bg-canvas text-left text-sm font-medium text-ink-500">
                   <tr>
                     <th className="px-4 py-3">Nama</th>
                     <th className="px-4 py-3">Nomor HP</th>
@@ -179,8 +179,10 @@ export default function CustomersPage() {
                   {data.data.map((c) => (
                     <tr key={c.id}>
                       <td className="px-4 py-3 font-medium text-ink-900">{c.name}</td>
-                      <td className="px-4 py-3 tabular-nums text-ink-500">{c.phone ?? '—'}</td>
-                      <td className="px-4 py-3 text-ink-500">{c.area ?? '—'}</td>
+                      <td className="px-4 py-3 tabular-nums text-ink-500">
+                        {c.phone ?? 'Tidak ada'}
+                      </td>
+                      <td className="px-4 py-3 text-ink-500">{c.area ?? 'Tidak ada'}</td>
                       <td className="px-2 py-3">
                         <div className="flex justify-end">
                           <button

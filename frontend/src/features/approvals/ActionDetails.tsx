@@ -1,11 +1,10 @@
 import { formatNumber, formatRupiah } from '../../lib/format';
 import type { PendingAction } from '../../lib/types';
-import { Term } from '../../components/ui/Term';
 
 type Any = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
 
-/** Judul ringkas kartu, mis. "Kirim PO ke Dapur Mitra Arem-Arem Bontang (supplier lokal)". */
+/** Judul ringkas kartu, mis. "Kirim PO ke Dapur Mitra Arem-Arem Bontang (pemasok lokal)". */
 export function ActionTitle({ action: a }: { action: PendingAction }) {
   const p = a.payload as Any;
   switch (a.action_type) {
@@ -13,8 +12,7 @@ export function ActionTitle({ action: a }: { action: PendingAction }) {
       const s = p.supplier as Any;
       return (
         <>
-          Kirim PO ke {String(s?.name)} (<Term>supplier</Term>{' '}
-          {s?.is_local ? 'lokal' : 'luar daerah'})
+          Kirim PO ke {String(s?.name)} (pemasok {s?.is_local ? 'lokal' : 'luar daerah'})
         </>
       );
     }
@@ -38,12 +36,9 @@ export function ActionDetails({ action }: { action: PendingAction }) {
     const items = (p.items as Any[]) ?? [];
     return (
       <div className="text-sm">
-        <ul className="divide-y divide-border rounded-xl border border-border">
+        <ul className="divide-y divide-border border-y border-border">
           {items.map((i) => (
-            <li
-              key={String(i.product_id)}
-              className="flex items-center justify-between gap-3 px-3 py-2"
-            >
+            <li key={String(i.product_id)} className="flex items-center justify-between gap-3 py-2">
               <span className="text-ink-900">{String(i.name)}</span>
               <span className="tabular-nums text-ink-500">
                 {formatNumber(n(i.qty))} {String(i.unit ?? '')} × {formatRupiah(n(i.unit_cost))}
@@ -51,7 +46,7 @@ export function ActionDetails({ action }: { action: PendingAction }) {
             </li>
           ))}
         </ul>
-        <p className="mt-2 flex justify-between font-semibold text-ink-900">
+        <p className="mt-2 flex justify-between text-base font-semibold text-ink-900">
           <span>Total</span>
           <span className="tabular-nums">{formatRupiah(n(p.total))}</span>
         </p>

@@ -32,7 +32,7 @@ export function CriticalStockList({ rows }: { rows: StockoutRow[] }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-ink-900">{r.name}</p>
               <p className="text-xs text-ink-500 tabular-nums">
-                Stok {formatNumber(r.stock)} {r.unit} (min. {formatNumber(r.min_stock)}) · laku ±
+                Stok {formatNumber(r.stock)} {r.unit} (min. {formatNumber(r.min_stock)}), laku ±
                 {formatNumber(Number(r.avg_daily))}/hari
               </p>
             </div>
@@ -52,7 +52,7 @@ export function CriticalStockList({ rows }: { rows: StockoutRow[] }) {
       <li className="pt-3">
         <Link
           to="/produk"
-          className="text-sm font-semibold text-primary-600 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+          className="text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-900"
         >
           Lihat semua produk
         </Link>

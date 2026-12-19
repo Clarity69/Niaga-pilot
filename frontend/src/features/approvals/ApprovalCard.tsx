@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Field';
+import { Term } from '../../components/ui/Term';
 import { useToast } from '../../components/ui/toast-context';
 import { api, ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -88,14 +89,14 @@ export function ApprovalCard({
   const decidedInfo = action.status !== 'pending' && action.decided_at && (
     <p className="text-xs text-ink-500">
       {action.status === 'rejected' ? 'Ditolak' : 'Disetujui'} oleh{' '}
-      {action.decided_by_name ?? 'pemilik'} · {formatDateTime(action.decided_at)}
+      {action.decided_by_name ?? 'pemilik'}, {formatDateTime(action.decided_at)}
     </p>
   );
   const result = resultText(action);
 
   return (
     <article
-      className={`animate-enter rounded-2xl border bg-surface p-5 shadow-sm ${st.ring}`}
+      className={`animate-enter rounded-2xl border bg-surface p-5 ${st.ring}`}
       aria-label={`${meta.badge}: ${st.text}`}
     >
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -121,7 +122,9 @@ export function ApprovalCard({
       <ActionDetails action={action} />
 
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Alasan agent</p>
+        <p className="text-sm font-semibold text-ink-700">
+          Alasan <Term>agent</Term>
+        </p>
         <blockquote className="mt-1 border-l-4 border-accent-500 pl-3 text-sm text-ink-900">
           “{action.reason_from_agent}”
         </blockquote>

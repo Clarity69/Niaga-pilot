@@ -1,0 +1,32 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand",
+  "axes": "light/geometric-sans/chromatic-teal",
+  "hero": "none (app)",
+  "nav": "kept sidebar",
+  "footer": "none (app)",
+  "imagery": "none",
+  "photos": [],
+  "entry": "dashboard brief",
+  "fingerprint": "brief+stat-strip+chart|run-left+plan-right+history-table|queue-single-column|split-login",
+  "sections": [
+   "Dashboard brief",
+   "stat strip",
+   "trend+stock",
+   "top+category",
+   "Agent composer",
+   "run + plan/log",
+   "history table",
+   "Approvals queue",
+   "Login split"
+  ],
+  "signature": "the agent decision trail: findings, plan, proposed action, your call",
+  "waived": [],
+  "prompt": "UMKM operations app with an AI agent that drafts actions for the owner to approve",
+  "date": "2026-12-19"
+ }
+]

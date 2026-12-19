@@ -20,7 +20,7 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm text-ink-500">
       <span className="tabular-nums">
-        {formatNumber(from)}–{formatNumber(to)} dari {formatNumber(total)}
+        {formatNumber(from)} sampai {formatNumber(to)} dari {formatNumber(total)}
       </span>
       <div className="flex items-center gap-2">
         <button

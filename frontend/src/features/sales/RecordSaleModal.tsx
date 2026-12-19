@@ -206,7 +206,7 @@ function SaleForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
               onChange={(e) => addLine(e.target.value)}
               disabled={products.loading}
             >
-              <option value="">— Pilih produk —</option>
+              <option value="">Pilih produk</option>
               {available.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} · {formatRupiah(p.price)} · stok {formatNumber(p.stock)}

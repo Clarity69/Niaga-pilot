@@ -32,7 +32,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
           onClick={() => void signOut()}
           className="mt-4 text-sm text-primary-600 underline focus-visible:ring-2 focus-visible:ring-primary-600"
         >
-          Keluar dan masuk dengan akun lain
+          Masuk dengan akun lain
         </button>
       </div>
     );

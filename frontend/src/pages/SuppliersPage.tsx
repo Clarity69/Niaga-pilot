@@ -118,7 +118,7 @@ export default function SuppliersPage() {
               title="Belum ada PO"
               description={
                 <>
-                  Minta <Term>agent</Term> memeriksa stok yang menipis — ia akan menyiapkan{' '}
+                  Minta <Term>agent</Term> memeriksa stok yang menipis; ia akan menyiapkan{' '}
                   <Term>draft</Term> PO untuk Anda setujui.
                 </>
               }
@@ -128,7 +128,7 @@ export default function SuppliersPage() {
         {pos.data && pos.data.data.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-canvas text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+              <thead className="bg-canvas text-left text-sm font-medium text-ink-500">
                 <tr>
                   <th className="px-4 py-3">Tanggal</th>
                   <th className="px-4 py-3">
@@ -143,7 +143,7 @@ export default function SuppliersPage() {
                 {pos.data.data.map((po) => (
                   <tr key={po.id}>
                     <td className="px-4 py-3 whitespace-nowrap">{formatDate(po.created_at)}</td>
-                    <td className="px-4 py-3">{po.supplier?.name ?? '—'}</td>
+                    <td className="px-4 py-3">{po.supplier?.name ?? 'Tidak ada'}</td>
                     <td className="px-4 py-3">
                       <Badge tone={PO_STATUS[po.status].tone}>{PO_STATUS[po.status].label}</Badge>
                     </td>

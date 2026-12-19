@@ -86,7 +86,7 @@ export default function ActivityLogPage() {
             aria-selected={actor === t.key}
             onClick={() => setActor(t.key)}
             className={`min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
-              actor === t.key ? 'bg-primary-600 text-white' : 'text-ink-500 hover:text-ink-900'
+              actor === t.key ? 'bg-primary-600 text-on-primary' : 'text-ink-500 hover:text-ink-900'
             }`}
           >
             {t.key === 'agent' ? <Term>{t.label}</Term> : t.label}

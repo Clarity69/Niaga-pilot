@@ -53,8 +53,8 @@ function ToolItem({ call, result }: { call: AgentStep; result: AgentStep | null 
   const Icon = running ? Loader2 : ok ? CheckCircle2 : TriangleAlert;
   return (
     <li className="animate-enter">
-      <details className="group rounded-xl border border-border bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 [&::-webkit-details-marker]:hidden">
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 rounded-lg px-1 py-2.5 transition-colors duration-[120ms] hover:bg-canvas [&::-webkit-details-marker]:hidden">
           <Icon
             size={16}
             className={`mt-0.5 shrink-0 ${running ? 'animate-spin text-info-600' : ok ? 'text-success-600' : 'text-danger-600'}`}
@@ -86,7 +86,7 @@ function ToolItem({ call, result }: { call: AgentStep; result: AgentStep | null 
             aria-hidden
           />
         </summary>
-        <div className="space-y-2 border-t border-border px-3 py-2">
+        <div className="space-y-2 rounded-lg bg-well px-3 py-2">
           <p className="text-xs font-semibold text-ink-500">Input</p>
           <Json value={call.input ?? {}} />
           {result && (
@@ -105,7 +105,7 @@ function Note({ step }: { step: AgentStep }) {
   const msg = String(step.output?.message ?? '');
   if (step.type === 'approval_request') {
     return (
-      <li className="animate-enter flex items-start gap-2 rounded-xl bg-accent-500/10 px-3 py-2 text-sm text-ink-900">
+      <li className="animate-enter flex items-start gap-2 px-1 py-2.5 text-sm text-ink-900">
         <Hand size={16} className="mt-0.5 shrink-0 text-accent-700" aria-hidden />
         Agent berhenti dan menunggu persetujuan pemilik.
       </li>
@@ -118,7 +118,7 @@ function Note({ step }: { step: AgentStep }) {
         ? UserX
         : MessageSquareText;
   return (
-    <li className="animate-enter flex items-start gap-2 px-1 text-sm text-ink-900">
+    <li className="animate-enter flex items-start gap-2 px-1 py-2.5 text-sm text-ink-900">
       <Icon size={16} className="mt-0.5 shrink-0 text-ink-500" aria-hidden />
       <span className="whitespace-pre-line">{msg}</span>
     </li>
@@ -130,12 +130,12 @@ export function ToolLog({ run }: { run: AgentRunDetail }) {
   return (
     <section aria-labelledby="log-title">
       <h2 id="log-title" className="mb-3 font-semibold text-ink-900">
-        Log <em>tool</em>
+        Riwayat langkah
       </h2>
       {items.length === 0 ? (
         <p className="text-sm text-ink-500">Belum ada tool yang dipanggil.</p>
       ) : (
-        <ol className="space-y-2" aria-live="polite">
+        <ol className="divide-y divide-border" aria-live="polite">
           {items.map((e) =>
             e.kind === 'tool' ? (
               <ToolItem key={e.call.id} call={e.call} result={e.result} />

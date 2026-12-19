@@ -1,5 +1,4 @@
 import { ClipboardList, Hand, Wrench } from 'lucide-react';
-import { Term } from '../../components/ui/Term';
 
 const STEPS = [
   {
@@ -27,7 +26,7 @@ export function HowItWorks() {
       className="rounded-2xl border border-dashed border-border bg-surface p-5"
     >
       <h2 id="how-title" className="mb-4 font-semibold text-ink-900">
-        Cara kerja <Term>agent</Term>
+        Cara kerjanya
       </h2>
       <ol className="grid gap-4 sm:grid-cols-3">
         {STEPS.map((s) => (

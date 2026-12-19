@@ -86,18 +86,18 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-canvas lg:grid-cols-2">
       {/* Panel penjelasan (layar lebar) */}
-      <section className="hidden flex-col justify-between bg-gradient-to-br from-primary-700 via-primary-600 to-primary-700 p-12 text-white lg:flex">
+      <section className="hidden flex-col justify-between bg-primary-900 p-12 text-on-primary lg:flex">
         <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="rounded-xl bg-white/15 p-2">
-            <Compass size={22} aria-hidden />
-          </span>
+          <Compass size={24} aria-hidden />
           NiagaPilot
         </div>
         <div className="max-w-md">
-          <h2 className="text-3xl font-bold leading-tight">
-            <Term>Agent</Term> yang mengerjakan, Anda yang memutuskan.
+          <h2 className="text-3xl font-bold">
+            Agen yang mengerjakan,
+            <br />
+            Anda yang memutuskan.
           </h2>
-          <ul className="mt-8 space-y-5 text-white/90">
+          <ul className="mt-8 space-y-5 text-on-primary">
             {[
               {
                 key: 'plan',
@@ -126,21 +126,19 @@ export default function LoginPage() {
               },
             ].map((f) => (
               <li key={f.key} className="flex gap-3">
-                <span className="mt-0.5 shrink-0 rounded-lg bg-white/15 p-1.5 text-accent-500">
-                  <f.icon size={18} aria-hidden />
-                </span>
+                <f.icon size={20} className="mt-0.5 shrink-0 text-accent-500" aria-hidden />
                 <span>{f.text}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-sm text-white/70">Demo: Hugo Rumah Arem Arem, Bontang.</p>
+        <p className="text-sm text-primary-100">Demo: Hugo Rumah Arem Arem, Bontang.</p>
       </section>
 
       <div className="flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-md">
           <div className="mb-6 flex flex-col items-center text-center lg:items-start lg:text-left">
-            <div className="mb-3 rounded-2xl bg-primary-600 p-3 text-white lg:hidden">
+            <div className="mb-3 rounded-2xl bg-primary-600 p-3 text-on-primary lg:hidden">
               <Compass size={28} aria-hidden />
             </div>
             <h1 className="text-2xl font-bold text-ink-900">Masuk ke NiagaPilot</h1>
@@ -170,7 +168,7 @@ export default function LoginPage() {
                     >
                       <span
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                          r.featured ? 'bg-primary-600 text-white' : 'bg-canvas text-ink-500'
+                          r.featured ? 'bg-primary-600 text-on-primary' : 'bg-canvas text-ink-500'
                         }`}
                       >
                         <r.icon size={20} aria-hidden />
@@ -207,7 +205,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="min-h-11 rounded-xl border border-border px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                  className="min-h-11 rounded-xl border border-border bg-surface px-3 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
                   placeholder="nama@usaha.id"
                 />
               </label>
@@ -219,7 +217,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="min-h-11 rounded-xl border border-border px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                  className="min-h-11 rounded-xl border border-border bg-surface px-3 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
                 />
               </label>
               {error && <ErrorBanner message={error} />}

@@ -20,7 +20,10 @@ export function PlanPanel({ run }: { run: AgentRunDetail }) {
   const latest = revisions.at(-1);
   return (
     <section aria-labelledby="plan-title">
-      <h2 id="plan-title" className="mb-3 flex items-center gap-2 font-semibold text-ink-900">
+      <h2
+        id="plan-title"
+        className="mb-3 flex flex-wrap items-center gap-2 text-lg font-semibold text-ink-900"
+      >
         Rencana
         {latest && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-semibold text-accent-700">
@@ -29,7 +32,7 @@ export function PlanPanel({ run }: { run: AgentRunDetail }) {
         )}
       </h2>
       {latest && (
-        <p className="animate-enter mb-3 rounded-xl border border-accent-500/40 bg-accent-500/5 px-3 py-2 text-sm text-ink-900">
+        <p className="animate-enter mb-3 rounded-xl bg-accent-500/10 px-3 py-2 text-sm text-ink-900">
           <span className="font-semibold">Alasan: </span>
           {String(latest.output?.reason ?? '')}
         </p>
@@ -56,7 +59,7 @@ export function PlanPanel({ run }: { run: AgentRunDetail }) {
                   </p>
                   {step.tool && (
                     <p className="text-xs text-ink-500">
-                      {TOOL_LABEL[step.tool] ?? step.tool} ·{' '}
+                      {TOOL_LABEL[step.tool] ?? step.tool}{' '}
                       <code className="font-mono">{step.tool}</code>
                     </p>
                   )}

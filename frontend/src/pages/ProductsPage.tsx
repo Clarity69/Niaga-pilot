@@ -197,7 +197,7 @@ export default function ProductsPage() {
         {!error && rows.length > 0 && (
           <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
             <table className="w-full text-sm">
-              <thead className="bg-canvas text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+              <thead className="bg-canvas text-left text-sm font-medium text-ink-500">
                 <tr>
                   <th className="px-4 py-3">Produk</th>
                   <th className="px-4 py-3">Kategori</th>
@@ -217,8 +217,8 @@ export default function ProductsPage() {
                   <tr key={p.id} className={p.is_active ? '' : 'bg-canvas/60 text-ink-500'}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink-900">{p.name}</p>
-                      <p className="font-mono text-xs text-ink-500">
-                        {p.sku}
+                      <p className="text-xs text-ink-500">
+                        <span className="font-mono">{p.sku}</span>
                         {!p.is_active && (
                           <span className="ml-2">
                             <Badge>Nonaktif</Badge>
@@ -240,7 +240,7 @@ export default function ProductsPage() {
                           aria-label="Memuat klasifikasi"
                         />
                       ) : (
-                        <span className="text-ink-500">—</span>
+                        <span className="text-ink-500">Tidak ada</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -250,7 +250,7 @@ export default function ProductsPage() {
                           {p.supplier.is_local && <Badge tone="primary">Lokal</Badge>}
                         </div>
                       ) : (
-                        <span className="text-ink-500">—</span>
+                        <span className="text-ink-500">Tidak ada</span>
                       )}
                     </td>
                     <td className="px-2 py-3">

@@ -26,7 +26,7 @@ export function ChartCard({
   return (
     <Card className={`flex flex-col p-5 ${className}`}>
       <div className="mb-4">
-        <h2 className="font-semibold text-ink-900">{title}</h2>
+        <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
         {subtitle && <p className="text-xs text-ink-500">{subtitle}</p>}
       </div>
       {error ? (

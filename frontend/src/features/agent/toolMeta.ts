@@ -34,12 +34,12 @@ const short = (v: unknown): string => {
   return String(v);
 };
 
-/** Input ringkas: "period_days: 7 · order: decline". */
+/** Input ringkas: "period_days: 7, order: decline". */
 export function briefInput(input: Any | null): string {
   if (!input || Object.keys(input).length === 0) return 'tanpa argumen';
   return Object.entries(input)
     .map(([k, v]) => `${k}: ${short(v)}`)
-    .join(' · ');
+    .join(', ');
 }
 
 /** Output ringkas (angka utama) per tool. */
@@ -49,7 +49,7 @@ export function briefOutput(tool: string, out: Any | null): string {
   switch (tool) {
     case 'get_sales_summary': {
       const pct = out.revenue_change_pct;
-      return `Omzet ${formatRupiah(n(out.revenue))}${pct != null ? ` (${n(pct) > 0 ? '+' : ''}${formatNumber(n(pct))}%)` : ''} · ${formatNumber(n(out.transactions))} transaksi`;
+      return `Omzet ${formatRupiah(n(out.revenue))}${pct != null ? ` (${n(pct) > 0 ? '+' : ''}${formatNumber(n(pct))}%)` : ''}, ${formatNumber(n(out.transactions))} transaksi`;
     }
     case 'get_top_products':
       return list(out.products)
@@ -58,7 +58,7 @@ export function briefOutput(tool: string, out: Any | null): string {
           (p) =>
             `${String(p.name)} ${formatNumber(n(p.units))}${p.units_prev != null ? ` (lalu ${formatNumber(n(p.units_prev))})` : ''}`,
         )
-        .join(' · ');
+        .join(', ');
     case 'get_stock_levels': {
       const ps = list(out.products);
       return `${ps.length} produk${ps.length && ps.length <= 4 ? `: ${ps.map((p) => `${String(p.name)} ${formatNumber(n(p.stock))}`).join(', ')}` : ''}`;
@@ -67,7 +67,7 @@ export function briefOutput(tool: string, out: Any | null): string {
       const c = (out.counts as Any) ?? {};
       return Object.entries(c)
         .map(([k, v]) => `${formatNumber(n(v))} ${k.replace('_', ' ')}`)
-        .join(' · ');
+        .join(', ');
     }
     case 'forecast_stockout':
       return list(out.products)
@@ -76,18 +76,18 @@ export function briefOutput(tool: string, out: Any | null): string {
           (p) =>
             `${String(p.name)}: ${p.days_left == null ? '—' : `±${formatNumber(n(p.days_left))} hari`}`,
         )
-        .join(' · ');
+        .join(', ');
     case 'get_sales_by_area':
       return list(out.areas)
         .slice(0, 3)
         .map((a) => `${String(a.area)} ${formatRupiah(n(a.revenue))}`)
-        .join(' · ');
+        .join(', ');
     case 'get_suppliers':
       return `${list(out.suppliers).length} supplier`;
     case 'create_draft_po':
       return `Draf PO ${formatRupiah(n(out.total))} ke ${String((out.supplier as Any)?.name ?? '')}`;
     case 'create_draft_promo':
-      return `Draf diskon ${formatNumber(n(out.discount_pct))}% · ${String((out.product as Any)?.name ?? '')}`;
+      return `Draf diskon ${formatNumber(n(out.discount_pct))}% untuk ${String((out.product as Any)?.name ?? '')}`;
     default:
       return tool.startsWith('request_') ? 'Diajukan ke pemilik untuk disetujui' : '';
   }

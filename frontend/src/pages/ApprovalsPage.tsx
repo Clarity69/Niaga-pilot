@@ -47,7 +47,7 @@ export default function ApprovalsPage() {
       <div
         role="tablist"
         aria-label="Status persetujuan"
-        className="mb-6 inline-flex rounded-xl border border-border bg-surface p-1"
+        className="mb-6 flex gap-6 border-b border-border"
       >
         {tabs.map((t) => (
           <button
@@ -56,8 +56,10 @@ export default function ApprovalsPage() {
             type="button"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
-              tab === t.key ? 'bg-primary-600 text-white' : 'text-ink-500 hover:text-ink-900'
+            className={`-mb-px min-h-11 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors duration-[120ms] ${
+              tab === t.key
+                ? 'border-primary-600 text-ink-900'
+                : 'border-transparent text-ink-500 hover:text-ink-900'
             }`}
           >
             {t.label}
@@ -67,7 +69,7 @@ export default function ApprovalsPage() {
 
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
       {list.loading && !list.data && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="flex max-w-3xl flex-col gap-4">
           <Skeleton className="h-64 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
@@ -84,7 +86,9 @@ export default function ApprovalsPage() {
         />
       )}
       {list.data && list.data.data.length > 0 && (
-        <div className={`grid gap-4 lg:grid-cols-2 ${list.loading ? 'opacity-70' : ''}`}>
+        <div
+          className={`flex max-w-3xl flex-col gap-4 transition-opacity duration-[120ms] ${list.loading ? 'opacity-70' : ''}`}
+        >
           {list.data.data.map((a) => (
             <ApprovalCard key={a.id} action={a} onDecided={list.reload} showInstruction />
           ))}

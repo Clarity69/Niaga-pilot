@@ -91,7 +91,7 @@ export default function SalesPage() {
           <>
             <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
               <table className="w-full text-sm">
-                <thead className="bg-canvas text-left text-xs font-semibold uppercase tracking-wide text-ink-500">
+                <thead className="bg-canvas text-left text-sm font-medium text-ink-500">
                   <tr>
                     <th className="px-4 py-3">Waktu</th>
                     <th className="px-4 py-3">Pelanggan</th>
