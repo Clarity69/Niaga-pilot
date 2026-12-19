@@ -1,5 +1,6 @@
 import { Bell, Compass, LogOut, Menu, X } from '../icons';
 import { ModeToggle } from '../../theme/ModeToggle';
+import { BusinessMark } from '../../features/business/BusinessMark';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
@@ -62,7 +63,13 @@ function SidebarContent() {
       {me && (
         <div className="rounded-xl bg-canvas px-3 py-2">
           <p className="text-xs text-ink-500">Usaha</p>
-          <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
+          <BusinessMark
+            name={me.business.name}
+            className="my-1.5 w-32"
+            fallback={
+              <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
+            }
+          />
           <p className="text-xs text-ink-500">{me.business.city}</p>
         </div>
       )}

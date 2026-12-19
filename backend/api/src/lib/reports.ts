@@ -9,8 +9,9 @@ import { supabaseAdmin } from './supabase.js';
  * di halaman Laporan, sehingga angkanya selalu sama dengan Dashboard (fungsi SQL yang sama).
  */
 
+import { brandFor } from './brand.js';
 const TZ = 'Asia/Makassar';
-const COLOR = {
+const BASE_COLOR = {
   primary: '#0f766e',
   accent: '#f59e0b',
   ink: '#0f172a',
@@ -88,7 +89,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 // ---------------------------------------------------------------- data
 
-async function collect(businessId: string, days: number) {
+export async function collect(businessId: string, days: number) {
   const args = { p_business_id: businessId, p_days: days };
   const [biz, summary, trend, top, cats, stock] = await Promise.all([
     supabaseAdmin.from('businesses').select('name, city').eq('id', businessId).single(),
@@ -116,7 +117,10 @@ type Data = Awaited<ReturnType<typeof collect>>;
 
 // ---------------------------------------------------------------- PDF
 
-function buildPdf(d: Data, meta: { title: string; periodLabel: string; createdBy: string }) {
+export function buildPdf(d: Data, meta: { title: string; periodLabel: string; createdBy: string }) {
+  // Warna & logo mengikuti identitas usaha bila ada (lib/brand.ts), selain itu gaya NiagaPilot
+  const brand = brandFor(d.business.name);
+  const COLOR = { ...BASE_COLOR, ...brand?.colors };
   const doc = new PDFDocument({
     size: 'A4',
     margin: 48,
@@ -197,15 +201,41 @@ function buildPdf(d: Data, meta: { title: string; periodLabel: string; createdBy
     doc.x = left;
   };
 
-  // Kop
+  // Kop: logo usaha (atau nama usaha) di kiri, judul & periode rata kanan
+  const created = `Dibuat ${dateFmt(new Date(), { dateStyle: 'long', timeStyle: 'short' })} WITA oleh ${meta.createdBy}`;
   doc.rect(0, 0, doc.page.width, 6).fill(COLOR.primary);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.primary).text('NIAGAPILOT', left, 28);
-  doc.font('Helvetica-Bold').fontSize(18).fillColor(COLOR.ink).text(d.business.name, left, 44);
-  doc.font('Helvetica').fontSize(11).fillColor(COLOR.ink).text(meta.title);
-  doc.fontSize(9).fillColor(COLOR.muted).text(`${meta.periodLabel} · ${d.business.city}`);
-  doc.text(
-    `Dibuat ${dateFmt(new Date(), { dateStyle: 'long', timeStyle: 'short' })} WITA oleh ${meta.createdBy}`,
-  );
+  const top = 30;
+  let headH: number;
+  if (brand?.drawLogo) {
+    headH = brand.drawLogo(doc, left, top);
+  } else {
+    doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.primary).text('NIAGAPILOT', left, top);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(18)
+      .fillColor(COLOR.ink)
+      .text(d.business.name, left, top + 14);
+    headH = 38;
+  }
+  const rightW = width * 0.55;
+  const rightX = left + width - rightW;
+  doc.font('Helvetica-Bold').fontSize(13).fillColor(COLOR.ink);
+  doc.text(meta.title, rightX, top + 4, { width: rightW, align: 'right' });
+  doc.font('Helvetica').fontSize(9).fillColor(COLOR.muted);
+  doc.text(`${meta.periodLabel}, ${d.business.name}, ${d.business.city}`, rightX, doc.y + 2, {
+    width: rightW,
+    align: 'right',
+  });
+  doc.text(created, rightX, doc.y + 1, { width: rightW, align: 'right' });
+  const ruleY = Math.max(top + headH, doc.y) + 10;
+  doc
+    .moveTo(left, ruleY)
+    .lineTo(left + width, ruleY)
+    .strokeColor(COLOR.primary)
+    .lineWidth(1)
+    .stroke();
+  doc.x = left;
+  doc.y = ruleY + 4;
 
   // KPI
   const s = d.summary;
@@ -384,9 +414,12 @@ function buildPdf(d: Data, meta: { title: string; periodLabel: string; createdBy
     const y = doc.page.height - margin + 14;
     doc.page.margins.bottom = 0;
     doc.font('Helvetica').fontSize(7.5).fillColor(COLOR.muted);
-    doc.text(`${d.business.name} · ${meta.title}`, left, y, { width: width / 2, lineBreak: false });
-    doc.text(`Halaman ${i + 1} dari ${range.count}`, left + width / 2, y, {
-      width: width / 2,
+    doc.text(`${d.business.name}, ${meta.title}. Disusun dengan NiagaPilot`, left, y, {
+      width: (width * 2) / 3,
+      lineBreak: false,
+    });
+    doc.text(`Halaman ${i + 1} dari ${range.count}`, left + (width * 2) / 3, y, {
+      width: width / 3,
       align: 'right',
       lineBreak: false,
     });
