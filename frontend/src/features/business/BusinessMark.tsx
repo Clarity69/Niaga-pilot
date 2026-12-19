@@ -1,10 +1,17 @@
+import { useMode } from '../../theme/useMode';
+
 /**
  * Logo usaha (bila tersedia) untuk sidebar dan halaman lain. File logo resmi dari pemilik usaha
- * (dipakai dengan izin) ada di public/brand. Di mode gelap logo diletakkan di atas pelat terang
- * agar warna aslinya tetap terbaca, tanpa mewarnai ulang gambar.
+ * (dipakai dengan izin) ada di public/brand sebagai WebP. Mode gelap memakai versi dengan hijau
+ * yang lebih terang (file terpisah, bukan filter CSS) agar tetap terbaca di latar gelap.
  */
-const LOGOS: Record<string, { src: string; width: number; height: number }> = {
-  'hugo rumah arem arem': { src: '/brand/hugo-logo.png', width: 480, height: 174 },
+const LOGOS: Record<string, { light: string; dark: string; width: number; height: number }> = {
+  'hugo rumah arem arem': {
+    light: '/brand/hugo-logo.webp',
+    dark: '/brand/hugo-logo-dark.webp',
+    width: 480,
+    height: 174,
+  },
 };
 
 /** Menampilkan logo usaha; bila usaha belum punya logo, tampilkan `fallback`. */
@@ -17,18 +24,17 @@ export function BusinessMark({
   className?: string;
   fallback?: React.ReactNode;
 }) {
+  const mode = useMode();
   const logo = LOGOS[name.trim().toLowerCase()];
   if (!logo) return fallback;
   return (
-    <span className={`block rounded-lg bg-brand-plate ${className}`}>
-      <img
-        src={logo.src}
-        width={logo.width}
-        height={logo.height}
-        alt={name}
-        className="block h-auto w-full"
-        decoding="async"
-      />
-    </span>
+    <img
+      src={mode === 'dark' ? logo.dark : logo.light}
+      width={logo.width}
+      height={logo.height}
+      alt={name}
+      className={`block h-auto ${className}`}
+      decoding="async"
+    />
   );
 }
