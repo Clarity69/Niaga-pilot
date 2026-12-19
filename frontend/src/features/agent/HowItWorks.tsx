@@ -1,4 +1,4 @@
-import { ClipboardList, Hand, Wrench } from 'lucide-react';
+import { ClipboardList, Hand, Wrench } from '../../components/icons';
 
 const STEPS = [
   {

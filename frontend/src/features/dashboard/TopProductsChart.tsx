@@ -1,39 +1,66 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { axisProps, COLORS, tooltipStyle } from '../../lib/chart';
-import { formatNumber, formatRupiah, formatRupiahShort } from '../../lib/format';
+import { formatNumber, formatRupiah } from '../../lib/format';
 import type { TopProduct } from '../../lib/types';
 
-/** Produk terlaris berdasarkan omzet (bar horizontal agar nama produk terbaca). */
+/**
+ * Produk terlaris berdasarkan omzet, sebagai tabel dengan bilah porsi omzet
+ * (pola "Top Products" dari referensi Figma). Porsi dihitung terhadap total produk yang tampil.
+ */
 export function TopProductsChart({ data }: { data: TopProduct[] }) {
-  const rows = data.map((p) => ({
-    ...p,
-    label: p.name.length > 22 ? `${p.name.slice(0, 21)}…` : p.name,
-  }));
+  const total = data.reduce((s, p) => s + Number(p.revenue), 0);
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke={COLORS.border} />
-        <XAxis type="number" tickFormatter={(v: number) => formatRupiahShort(v)} {...axisProps} />
-        <YAxis type="category" dataKey="label" width={150} {...axisProps} />
-        <Tooltip
-          {...tooltipStyle}
-          cursor={{ fill: '#F8FAFC' }}
-          labelFormatter={(_l, payload) =>
-            (payload?.[0]?.payload as TopProduct | undefined)?.name ?? ''
-          }
-          formatter={(value, _n, item) => [
-            `${formatRupiah(Number(value))} · ${formatNumber((item.payload as TopProduct).units)} terjual`,
-            'Omzet',
-          ]}
-        />
-        <Bar
-          dataKey="revenue"
-          fill={COLORS.primary}
-          radius={[0, 6, 6, 0]}
-          barSize={18}
-          isAnimationActive={false}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <table className="w-full text-sm">
+      <thead className="text-left text-ink-500">
+        <tr className="border-b border-border">
+          <th scope="col" className="w-8 py-2 pr-2 font-medium">
+            #
+          </th>
+          <th scope="col" className="py-2 pr-3 font-medium">
+            Produk
+          </th>
+          <th scope="col" className="hidden w-2/5 py-2 pr-3 font-medium sm:table-cell">
+            Porsi omzet
+          </th>
+          <th scope="col" className="py-2 text-right font-medium">
+            Omzet
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {data.map((p, i) => {
+          const share = total ? Number(p.revenue) / total : 0;
+          return (
+            <tr key={p.product_id}>
+              <td className="py-2.5 pr-2 tabular-nums text-ink-500">
+                {String(i + 1).padStart(2, '0')}
+              </td>
+              <td className="py-2.5 pr-3">
+                <p className="font-medium text-ink-900">{p.name}</p>
+                <p className="text-xs text-ink-500 tabular-nums">{formatNumber(p.units)} terjual</p>
+              </td>
+              <td className="hidden py-2.5 pr-3 sm:table-cell">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-well"
+                    role="img"
+                    aria-label={`${Math.round(share * 100)}% dari omzet produk teratas`}
+                  >
+                    <div
+                      className="h-full w-full origin-left rounded-full bg-primary-600"
+                      style={{ transform: `scaleX(${share})` }}
+                    />
+                  </div>
+                  <span className="w-11 rounded-full bg-primary-50 py-0.5 text-center text-xs font-semibold tabular-nums text-primary-700">
+                    {Math.round(share * 100)}%
+                  </span>
+                </div>
+              </td>
+              <td className="py-2.5 text-right font-semibold tabular-nums text-ink-900">
+                {formatRupiah(Number(p.revenue))}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

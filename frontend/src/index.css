@@ -1,7 +1,7 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (docs/DESIGN.md) · redesign: full · scope: app
  * paper: oklch(97.6% 0.006 190) · accent: oklch(51.1% 0.086 186.4) · display: Plus Jakarta Sans · body: Plus Jakarta Sans
  * nav: kept (sidebar, 9 destinations, drawer under 64rem) · signature: the agent's decision trail (findings, plan, proposed action, your call)
- * states: loading, empty, error, full, awaiting approval · axes: light/geometric-sans/chromatic-teal · posture: restrained · contrast: pass · v2.0.0 */
+ * states: loading, empty, error, full, awaiting approval · modes: light+dark · axes: light/geometric-sans/chromatic-teal · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app shell kept by request; the screens differ by what leads (the brief, the run, the queue), not by chrome */
 /* Hallmark · retitled headings that held one italic foreign word (38i, user chose Indonesian heads; foreign terms in body text stay italic per the guidebook) */
 @import 'tailwindcss';
@@ -12,7 +12,7 @@
  * Tailwind v4 menyimpan tema di CSS (@theme). Jangan menulis warna acak di komponen:
  * pakai kelas token ini (mis. bg-primary-600, text-ink-500).
  */
-@theme {
+@theme static {
   --animate-enter: enter 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
 
@@ -40,6 +40,12 @@
   --color-well: oklch(95.2% 0.008 190);
   --color-border: oklch(90.5% 0.01 190);
   --color-on-primary: oklch(99% 0.006 186);
+  /* Panel brand (halaman masuk) */
+  --color-panel: oklch(30% 0.045 192);
+  --color-scrim: oklch(22% 0.014 205);
+  --color-on-accent: oklch(22% 0.014 205);
+  --color-panel-ink: oklch(97% 0.01 186);
+  --color-panel-muted: oklch(86% 0.035 186);
 
   /* Warna grafik Recharts, berurutan */
   --color-chart-1: oklch(51.1% 0.086 186.4);
@@ -68,6 +74,85 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/*
+ * Mode gelap (Hallmark dark-mode.md): setiap token diturunkan ulang, bukan dibalik.
+ * Latar L 15-23% dirona teal, kartu lebih terang dari kanvas, aksen L naik dan chroma turun.
+ * [data-mode] dipasang oleh tombol mode; tanpa atribut, mengikuti preferensi sistem.
+ */
+:root {
+  color-scheme: light;
+}
+@layer theme {
+  [data-mode='dark'] {
+    color-scheme: dark;
+    --color-primary-50: oklch(27% 0.035 186);
+    --color-primary-100: oklch(32% 0.045 186);
+    --color-primary-600: oklch(70% 0.085 186);
+    --color-primary-700: oklch(80% 0.075 186);
+    --color-primary-900: oklch(90% 0.05 186);
+    --color-accent-500: oklch(79% 0.14 70);
+    --color-accent-700: oklch(82% 0.12 72);
+    --color-focus: oklch(74% 0.09 186);
+    --color-success-600: oklch(74% 0.13 150);
+    --color-danger-600: oklch(71% 0.16 25);
+    --color-info-600: oklch(74% 0.11 255);
+    --color-ink-900: oklch(94% 0.008 200);
+    --color-ink-700: oklch(83% 0.01 200);
+    --color-ink-500: oklch(70% 0.012 200);
+    --color-surface: oklch(20% 0.013 200);
+    --color-canvas: oklch(16% 0.012 200);
+    --color-well: oklch(24% 0.014 200);
+    --color-border: oklch(31% 0.014 200);
+    --color-on-primary: oklch(17% 0.02 190);
+    --color-panel: oklch(23% 0.03 192);
+    --color-scrim: oklch(8% 0.01 200);
+    --color-on-accent: oklch(18% 0.02 60);
+    --shadow-sm: 0 0 0 1px var(--color-border);
+    --shadow-lg: 0 0 0 1px var(--color-border);
+    --color-chart-1: oklch(70% 0.085 186);
+    --color-chart-2: oklch(79% 0.14 70);
+    --color-chart-3: oklch(72% 0.1 245);
+    --color-chart-4: oklch(72% 0.12 12);
+    --color-chart-5: oklch(72% 0.09 300);
+    --color-chart-6: oklch(62% 0.012 205);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode]) {
+      color-scheme: dark;
+      --color-primary-50: oklch(27% 0.035 186);
+      --color-primary-100: oklch(32% 0.045 186);
+      --color-primary-600: oklch(70% 0.085 186);
+      --color-primary-700: oklch(80% 0.075 186);
+      --color-primary-900: oklch(90% 0.05 186);
+      --color-accent-500: oklch(79% 0.14 70);
+      --color-accent-700: oklch(82% 0.12 72);
+      --color-focus: oklch(74% 0.09 186);
+      --color-success-600: oklch(74% 0.13 150);
+      --color-danger-600: oklch(71% 0.16 25);
+      --color-info-600: oklch(74% 0.11 255);
+      --color-ink-900: oklch(94% 0.008 200);
+      --color-ink-700: oklch(83% 0.01 200);
+      --color-ink-500: oklch(70% 0.012 200);
+      --color-surface: oklch(20% 0.013 200);
+      --color-canvas: oklch(16% 0.012 200);
+      --color-well: oklch(24% 0.014 200);
+      --color-border: oklch(31% 0.014 200);
+      --color-on-primary: oklch(17% 0.02 190);
+      --color-panel: oklch(23% 0.03 192);
+      --color-on-accent: oklch(18% 0.02 60);
+      --color-scrim: oklch(8% 0.01 200);
+      --shadow-sm: 0 0 0 1px var(--color-border);
+      --shadow-lg: 0 0 0 1px var(--color-border);
+      --color-chart-1: oklch(70% 0.085 186);
+      --color-chart-2: oklch(79% 0.14 70);
+      --color-chart-3: oklch(72% 0.1 245);
+      --color-chart-4: oklch(72% 0.12 12);
+      --color-chart-5: oklch(72% 0.09 300);
+      --color-chart-6: oklch(62% 0.012 205);
+    }
+  }
 }
 
 @layer base {

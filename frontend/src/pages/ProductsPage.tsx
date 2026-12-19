@@ -1,4 +1,12 @@
-import { History, PackageOpen, Pencil, Plus, Search, ArrowUpDown, PowerOff } from 'lucide-react';
+import {
+  History,
+  PackageOpen,
+  Pencil,
+  Plus,
+  Search,
+  ArrowUpDown,
+  PowerOff,
+} from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';

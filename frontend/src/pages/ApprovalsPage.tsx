@@ -1,4 +1,4 @@
-import { CheckCheck, Hand } from 'lucide-react';
+import { CheckCheck, Hand } from '../components/icons';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { EmptyState } from '../components/ui/EmptyState';

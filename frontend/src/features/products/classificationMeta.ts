@@ -1,4 +1,4 @@
-import { AlertTriangle, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Minus, TrendingDown, TrendingUp } from '../../components/icons';
 import type { ProductLabel } from '../../lib/types';
 
 // Warna sesuai DESIGN.md: laris hijau, stabil biru, lambat abu, berisiko_habis merah. Selalu ikon + teks.

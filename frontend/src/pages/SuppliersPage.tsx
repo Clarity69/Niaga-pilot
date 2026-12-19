@@ -1,4 +1,4 @@
-import { ClipboardList, Mail, Pencil, Phone, Plus, Truck, Webhook } from 'lucide-react';
+import { ClipboardList, Mail, Pencil, Phone, Plus, Truck, Webhook } from '../components/icons';
 import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';

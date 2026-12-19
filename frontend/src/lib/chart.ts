@@ -1,28 +1,44 @@
-// Warna grafik dari DESIGN.md §2 (urutan tetap). Recharts butuh nilai warna langsung,
-// jadi token disalin di satu tempat ini saja — komponen tidak menulis hex sendiri.
-export const CHART_COLORS = ['#0F766E', '#F59E0B', '#2563EB', '#DB2777', '#7C3AED', '#64748B'];
+// Warna grafik dibaca dari token CSS (index.css), sehingga ikut berganti saat mode gelap.
+// Recharts butuh nilai warna langsung, jadi komponen memakai useChartColors().
+import { useMemo } from 'react';
+import { useMode } from '../theme/useMode';
 
-export const COLORS = {
-  primary: '#0F766E',
-  accent: '#F59E0B',
-  danger: '#DC2626',
-  ink500: '#64748B',
-  border: '#E2E8F0',
-};
+const css = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export const axisProps = {
-  stroke: COLORS.ink500,
-  fontSize: 12,
-  tickLine: false,
-  axisLine: false,
-} as const;
+export function useChartColors() {
+  const mode = useMode();
+  return useMemo(() => {
+    void mode; // dibaca ulang setiap mode berganti
+    const series = [1, 2, 3, 4, 5, 6].map((i) => css(`--color-chart-${i}`));
+    const c = {
+      primary: css('--color-chart-1'),
+      accent: css('--color-chart-2'),
+      danger: css('--color-danger-600'),
+      ink900: css('--color-ink-900'),
+      ink500: css('--color-ink-500'),
+      border: css('--color-border'),
+      surface: css('--color-surface'),
+      series,
+    };
+    return {
+      ...c,
+      axisProps: { stroke: c.ink500, fontSize: 12, tickLine: false, axisLine: false } as const,
+      tooltipStyle: {
+        contentStyle: {
+          borderRadius: 12,
+          border: `1px solid ${c.border}`,
+          background: c.surface,
+          color: c.ink900,
+          fontSize: 13,
+          fontFamily: 'inherit',
+        },
+        labelStyle: { color: c.ink900, fontWeight: 600 },
+        itemStyle: { color: c.ink900 },
+      } as const,
+    };
+  }, [mode]);
+}
 
-export const tooltipStyle = {
-  contentStyle: {
-    borderRadius: 12,
-    border: `1px solid ${COLORS.border}`,
-    fontSize: 13,
-    fontFamily: 'inherit',
-  },
-  labelStyle: { color: '#0F172A', fontWeight: 600 },
-} as const;
+/** Baca satu token warna saat ini (untuk kode di luar render, mis. Leaflet). */
+export const tokenColor = (name: string) => css(name);

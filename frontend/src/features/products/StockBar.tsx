@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, XCircle } from '../../components/icons';
 import { formatNumber } from '../../lib/format';
 
 /**

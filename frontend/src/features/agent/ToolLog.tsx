@@ -7,7 +7,7 @@ import {
   TriangleAlert,
   UserCheck,
   UserX,
-} from 'lucide-react';
+} from '../../components/icons';
 import type { AgentRunDetail, AgentStep } from '../../lib/types';
 import { briefInput, briefOutput, TOOL_LABEL } from './toolMeta';
 

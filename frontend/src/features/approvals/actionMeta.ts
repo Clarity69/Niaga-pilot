@@ -1,10 +1,10 @@
-import { BadgePercent, PackageCheck, Send, Tag, type LucideIcon } from 'lucide-react';
+import { BadgePercent, PackageCheck, Send, Tag, type IconType } from '../../components/icons';
 import type { ActionType } from '../../lib/types';
 
 /** Label, dampak, dan teks tombol per jenis aksi kritis (DESIGN.md §6: dampak jelas sebelum menekan). */
 export const ACTION_META: Record<
   ActionType,
-  { badge: string; icon: LucideIcon; impact: string; approveLabel: string }
+  { badge: string; icon: IconType; impact: string; approveLabel: string }
 > = {
   send_po: {
     badge: 'Kirim PO',

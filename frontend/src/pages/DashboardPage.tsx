@@ -1,4 +1,4 @@
-import { AlertTriangle, Package, Receipt, Wallet } from 'lucide-react';
+import { AlertTriangle, Package, Receipt, Wallet } from '../components/icons';
 import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Card } from '../components/ui/Card';
@@ -156,6 +156,7 @@ export default function DashboardPage() {
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <ChartCard
           title="Produk terlaris"
+          height="h-auto"
           subtitle={`Berdasarkan omzet, ${period} hari terakhir`}
           loading={top.loading && !top.data}
           error={top.error}

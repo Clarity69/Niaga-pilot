@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info } from '../icons';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ToastContext, type ToastTone } from './toast-context';
 

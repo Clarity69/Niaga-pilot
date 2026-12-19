@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal } from '../../components/icons';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { Modal } from '../../components/ui/Modal';
 import { TableSkeleton } from '../../components/ui/Skeleton';

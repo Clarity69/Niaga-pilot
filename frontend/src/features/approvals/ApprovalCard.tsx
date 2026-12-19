@@ -1,4 +1,4 @@
-import { CheckCircle2, Hand, Loader2, Lock, XCircle } from 'lucide-react';
+import { CheckCircle2, Hand, Loader2, Lock, XCircle } from '../../components/icons';
 import { useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../../components/ui/Badge';

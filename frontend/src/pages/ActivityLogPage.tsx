@@ -1,4 +1,4 @@
-import { Bot, History, User } from 'lucide-react';
+import { Bot, History, User } from '../components/icons';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '../components/ui/Badge';

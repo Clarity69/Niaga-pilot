@@ -1,4 +1,4 @@
-import { MapPinned, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { MapPinned, Pencil, Plus, Search, Trash2, Users } from '../components/icons';
 import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Button } from '../components/ui/Button';

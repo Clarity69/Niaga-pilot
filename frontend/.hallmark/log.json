@@ -1,5 +1,16 @@
 [
  {
+  "shape": "app screen",
+  "theme": "brand (docs/DESIGN.md)",
+  "entry": "icons+dark-mode",
+  "signature": "agent decision trail",
+  "modes": "light+dark",
+  "imagery": "none",
+  "prompt": "ganti ikon (better-icons, Phosphor duotone), toggle mode gelap, referensi Figma Sales Dashboard",
+  "date": "2026-12-19",
+  "mode": "build"
+ },
+ {
   "mode": "redesign",
   "depth": "full",
   "scope": "app",

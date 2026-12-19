@@ -1,4 +1,11 @@
-import { CheckCircle2, Circle, Hand, Loader2, RefreshCw, TriangleAlert } from 'lucide-react';
+import {
+  CheckCircle2,
+  Circle,
+  Hand,
+  Loader2,
+  RefreshCw,
+  TriangleAlert,
+} from '../../components/icons';
 import type { AgentRunDetail } from '../../lib/types';
 import { planStatuses, type StepStatus } from './planStatus';
 import { TOOL_LABEL } from './toolMeta';

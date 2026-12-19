@@ -1,4 +1,4 @@
-import { Bot, History, Lock, Send } from 'lucide-react';
+import { Bot, History, Lock, Send } from '../components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../auth/useAuth';

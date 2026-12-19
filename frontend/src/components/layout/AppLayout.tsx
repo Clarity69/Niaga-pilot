@@ -1,6 +1,7 @@
-import { Compass, LogOut, Menu, X } from 'lucide-react';
+import { Bell, Compass, LogOut, Menu, X } from '../icons';
+import { ModeToggle } from '../../theme/ModeToggle';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../ui/Badge';
 import { Term } from '../ui/Term';
@@ -13,7 +14,7 @@ function PendingBadge() {
   if (PENDING_COUNT <= 0) return null;
   return (
     <span
-      className="ml-auto rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold text-ink-900"
+      className="ml-auto rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold text-on-accent"
       aria-label={`${PENDING_COUNT} menunggu persetujuan`}
     >
       {PENDING_COUNT}
@@ -27,10 +28,10 @@ function SideNavLink({ item }: { item: NavItem }) {
     <NavLink
       to={item.to}
       className={({ isActive }) =>
-        `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
+        `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-[120ms] ${
           isActive
-            ? 'bg-primary-50 text-primary-700'
-            : 'text-ink-500 hover:bg-canvas hover:text-ink-900'
+            ? 'bg-primary-600 font-semibold text-on-primary'
+            : 'text-ink-500 hover:bg-well hover:text-ink-900'
         }`
       }
     >
@@ -123,7 +124,7 @@ function AppLayoutInner() {
   // Judul tab browser mengikuti halaman aktif.
   useEffect(() => {
     const item = NAV_ITEMS.find((i) => location.pathname.startsWith(i.to));
-    document.title = item ? `${item.plain} · NiagaPilot` : 'NiagaPilot';
+    document.title = item ? `${item.plain}, NiagaPilot` : 'NiagaPilot';
   }, [location.pathname]);
 
   // Esc menutup drawer
@@ -153,7 +154,7 @@ function AppLayoutInner() {
           <Menu size={20} aria-hidden />
         </button>
         <Logo />
-        <span className="min-w-11" />
+        <ModeToggle />
       </header>
 
       {/* Drawer mobile */}
@@ -165,7 +166,7 @@ function AppLayoutInner() {
           aria-label="Menu navigasi"
         >
           <div
-            className="absolute inset-0 bg-ink-900/40"
+            className="absolute inset-0 bg-scrim/50"
             onClick={() => setDrawerOpen(false)}
             aria-hidden
           />
@@ -185,6 +186,30 @@ function AppLayoutInner() {
 
       {/* Konten */}
       <main className="pb-24 lg:pb-0 lg:pl-60">
+        {/* Top bar desktop: persetujuan yang menunggu + mode tampilan */}
+        <div className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-1 border-b border-border bg-canvas/90 px-6 backdrop-blur lg:flex">
+          <Link
+            to="/persetujuan"
+            aria-label={
+              PENDING_COUNT > 0
+                ? `Persetujuan, ${PENDING_COUNT} menunggu`
+                : 'Persetujuan, tidak ada yang menunggu'
+            }
+            title="Persetujuan"
+            className="relative flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-500 transition-colors duration-[120ms] hover:bg-well hover:text-ink-900"
+          >
+            <Bell size={20} aria-hidden />
+            {PENDING_COUNT > 0 && (
+              <span
+                className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-accent-500 px-1 text-center text-[11px] font-bold leading-4 text-on-accent tabular-nums"
+                aria-hidden
+              >
+                {PENDING_COUNT}
+              </span>
+            )}
+          </Link>
+          <ModeToggle />
+        </div>
         <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
           <Outlet />
         </div>

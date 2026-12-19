@@ -1,4 +1,4 @@
-import { Bot, FileSpreadsheet, FileText, Plus, User } from 'lucide-react';
+import { Bot, FileSpreadsheet, FileText, Plus, User } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '../components/ui/Badge';

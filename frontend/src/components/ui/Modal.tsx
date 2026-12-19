@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../icons';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface Props {
@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: P
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="absolute inset-0 bg-ink-900/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-scrim/50" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         tabIndex={-1}

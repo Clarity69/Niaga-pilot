@@ -1,4 +1,4 @@
-import { Bot, Hand } from 'lucide-react';
+import { Bot, Hand } from '../../components/icons';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/useAuth';

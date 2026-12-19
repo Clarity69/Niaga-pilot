@@ -8,8 +8,8 @@ import {
   ShoppingCart,
   Truck,
   Users,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconType,
+} from '../icons';
 import type { ReactNode } from 'react';
 import { Term } from '../ui/Term';
 
@@ -18,7 +18,7 @@ export interface NavItem {
   label: ReactNode;
   /** Label teks polos untuk aria-label & judul tab browser */
   plain: string;
-  icon: LucideIcon;
+  icon: IconType;
   /** Tampil di bottom bar mobile (4 menu utama, DESIGN.md §3) */
   mobile?: boolean;
   /** Menampilkan badge jumlah approval pending */

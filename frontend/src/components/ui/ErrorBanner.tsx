@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCw } from 'lucide-react';
+import { AlertTriangle, RotateCw } from '../icons';
 import type { ReactNode } from 'react';
 
 // Banner error merah dengan pesan manusiawi + "Coba lagi" (DESIGN.md §7). Error tidak disembunyikan.

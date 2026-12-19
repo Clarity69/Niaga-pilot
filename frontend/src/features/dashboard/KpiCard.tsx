@@ -1,11 +1,11 @@
-import type { LucideIcon } from 'lucide-react';
+import type { IconType } from '../../components/icons';
 import type { ReactNode } from 'react';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { percentChange } from '../../lib/format';
 
 interface Props {
   /** Tidak lagi digambar (angka berdiri sendiri), tetap diterima agar pemanggil tidak berubah. */
-  icon?: LucideIcon;
+  icon?: IconType;
   label: ReactNode;
   value: ReactNode;
   current?: number;

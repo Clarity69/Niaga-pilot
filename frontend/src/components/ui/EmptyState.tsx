@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { IconType } from '../icons';
 import type { ReactNode } from 'react';
 
 // Empty state: ikon sederhana + kalimat + aksi opsional (DESIGN.md §7).
@@ -8,7 +8,7 @@ export function EmptyState({
   description,
   action,
 }: {
-  icon: LucideIcon;
+  icon: IconType;
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;

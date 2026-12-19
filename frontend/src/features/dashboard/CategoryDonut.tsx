@@ -1,10 +1,11 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { CHART_COLORS, tooltipStyle } from '../../lib/chart';
+import { useChartColors } from '../../lib/chart';
 import { formatRupiah } from '../../lib/format';
 import type { CategorySales } from '../../lib/types';
 
 /** Porsi omzet per kategori (donut) + legenda dengan persentase (tidak hanya warna). */
 export function CategoryDonut({ data }: { data: CategorySales[] }) {
+  const { series: CHART_COLORS, tooltipStyle, surface } = useChartColors();
   const total = data.reduce((s, c) => s + Number(c.revenue), 0);
   return (
     <div className="flex h-full flex-col gap-3 sm:flex-row sm:items-center">
@@ -21,7 +22,11 @@ export function CategoryDonut({ data }: { data: CategorySales[] }) {
               isAnimationActive={false}
             >
               {data.map((c, i) => (
-                <Cell key={c.category} fill={CHART_COLORS[i % CHART_COLORS.length]} stroke="none" />
+                <Cell
+                  key={c.category}
+                  fill={CHART_COLORS[i % CHART_COLORS.length]}
+                  stroke={surface}
+                />
               ))}
             </Pie>
             <Tooltip

@@ -7,7 +7,8 @@ import {
   Loader2,
   UserRound,
   Wrench,
-} from 'lucide-react';
+} from '../components/icons';
+import { ModeToggle } from '../theme/ModeToggle';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/useAuth';
@@ -86,7 +87,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-canvas lg:grid-cols-2">
       {/* Panel penjelasan (layar lebar) */}
-      <section className="hidden flex-col justify-between bg-primary-900 p-12 text-on-primary lg:flex">
+      <section className="hidden flex-col justify-between bg-panel p-12 text-panel-ink lg:flex">
         <div className="flex items-center gap-2 text-lg font-bold">
           <Compass size={24} aria-hidden />
           NiagaPilot
@@ -97,7 +98,7 @@ export default function LoginPage() {
             <br />
             Anda yang memutuskan.
           </h2>
-          <ul className="mt-8 space-y-5 text-on-primary">
+          <ul className="mt-8 space-y-5 text-panel-ink">
             {[
               {
                 key: 'plan',
@@ -132,10 +133,11 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-primary-100">Demo: Hugo Rumah Arem Arem, Bontang.</p>
+        <p className="text-sm text-panel-muted">Demo: Hugo Rumah Arem Arem, Bontang.</p>
       </section>
 
-      <div className="flex items-center justify-center p-4 sm:p-8">
+      <div className="relative flex items-center justify-center p-4 sm:p-8">
+        <ModeToggle className="absolute right-3 top-3" />
         <div className="w-full max-w-md">
           <div className="mb-6 flex flex-col items-center text-center lg:items-start lg:text-left">
             <div className="mb-3 rounded-2xl bg-primary-600 p-3 text-on-primary lg:hidden">

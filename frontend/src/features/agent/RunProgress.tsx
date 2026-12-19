@@ -1,4 +1,4 @@
-import { CheckCircle2, Hand, Loader2, Timer, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, Hand, Loader2, Timer, TriangleAlert } from '../../components/icons';
 import { useEffect, useState } from 'react';
 import { formatNumber } from '../../lib/format';
 import type { AgentRunDetail } from '../../lib/types';

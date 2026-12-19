@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
-import { COLORS } from '../../lib/chart';
+import { tokenColor } from '../../lib/chart';
 import { formatNumber, formatRupiah } from '../../lib/format';
 import type { AreaSales } from '../../lib/types';
 
@@ -65,9 +65,9 @@ export function CustomerMap({ areas }: { areas: AreaSales[] }) {
       const radius = 8 + Math.sqrt(Number(a.revenue) / max) * 22;
       L.circleMarker([a.lat!, a.lng!], {
         radius,
-        color: COLORS.primary,
+        color: tokenColor('--color-chart-1'),
         weight: 2,
-        fillColor: COLORS.primary,
+        fillColor: tokenColor('--color-chart-1'),
         fillOpacity: 0.35,
       })
         .bindPopup(popupContent(a))

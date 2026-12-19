@@ -1,4 +1,4 @@
-import { FileText, Hand, Loader2, Package, TicketPercent } from 'lucide-react';
+import { FileText, Hand, Loader2, Package, TicketPercent } from '../../components/icons';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
