@@ -34,7 +34,7 @@ export function RecordSaleModal({
 
 function SaleForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
-  const products = useApi<{ data: Product[] }>('/api/products?status=active');
+  const products = useApi<{ data: Product[] }>('/api/products?status=active&kind=menu');
   const [channel, setChannel] = useState<Channel>('offline');
   const [lines, setLines] = useState<Line[]>([]);
   const [pick, setPick] = useState('');

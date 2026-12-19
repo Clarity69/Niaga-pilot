@@ -20,6 +20,8 @@ export interface Product {
   min_stock: number;
   unit: string;
   is_active: boolean;
+  /** Bahan baku (mis. es batu): dibeli & dipantau stoknya, tidak dijual. */
+  is_raw_material: boolean;
   supplier_id: string | null;
   supplier: SupplierRef | null;
 }

@@ -84,11 +84,11 @@ internalRouter.get('/stock-levels', async (req, res) => {
     req.query,
   );
   const businessId = req.internal!.businessId;
-  const [products, series, onOrderRows] = await Promise.all([
+  const [products, series, onOrderRows, usageRows] = await Promise.all([
     supabaseAdmin
       .from('products')
       .select(
-        'id, sku, name, category, unit, stock, min_stock, price, cost, supplier_id, supplier:suppliers(name, is_local)',
+        'id, sku, name, category, unit, stock, min_stock, price, cost, is_raw_material, supplier_id, supplier:suppliers(name, is_local)',
       )
       .eq('business_id', businessId)
       .eq('is_active', true)
@@ -100,6 +100,14 @@ internalRouter.get('/stock-levels', async (req, res) => {
       .select('product_id, qty, po:purchase_orders!inner(status)')
       .eq('business_id', businessId)
       .in('po.status', ['pending_approval', 'sent']),
+    // Pemakaian bahan baku (mutasi keluar) 14 hari terakhir; bahan baku tidak punya penjualan
+    supabaseAdmin
+      .from('stock_movements')
+      .select('product_id, qty, product:products!inner(is_raw_material)')
+      .eq('business_id', businessId)
+      .eq('type', 'out')
+      .eq('product.is_raw_material', true)
+      .gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString()),
   ]);
   const onOrder = new Map<string, number>();
   for (const r of unwrap(onOrderRows) as { product_id: string; qty: number }[]) {
@@ -113,6 +121,11 @@ internalRouter.get('/stock-levels', async (req, res) => {
       Math.round((r.daily_units.reduce((a, b) => a + b, 0) / 14) * 10) / 10,
     ]),
   );
+  const usage = new Map<string, number>();
+  for (const r of unwrap(usageRows) as { product_id: string; qty: number }[]) {
+    usage.set(r.product_id, (usage.get(r.product_id) ?? 0) + r.qty);
+  }
+  for (const [id, total] of usage) avg.set(id, Math.round((total / 14) * 10) / 10);
   const filtered = rows.filter((p) =>
     q.filter === 'critical'
       ? p.stock <= p.min_stock
@@ -221,7 +234,9 @@ async function loadProducts(businessId: string, ids: string[]) {
   const rows = unwrap(
     await supabaseAdmin
       .from('products')
-      .select('id, name, unit, price, cost, stock, min_stock, supplier_id, is_active')
+      .select(
+        'id, name, unit, price, cost, stock, min_stock, supplier_id, is_active, is_raw_material',
+      )
       .eq('business_id', businessId)
       .in('id', ids),
   );
@@ -234,6 +249,16 @@ async function loadProducts(businessId: string, ids: string[]) {
     );
   }
   return map;
+}
+
+/** Promo dan perubahan harga hanya untuk produk yang dijual, bukan bahan baku. */
+function assertSellable(p: { name: string; is_raw_material: boolean }) {
+  if (p.is_raw_material) {
+    throw new HttpError(
+      400,
+      `${p.name} adalah bahan baku (tidak dijual), jadi tidak bisa dipromosikan atau diubah harga jualnya.`,
+    );
+  }
 }
 
 internalRouter.post('/purchase-orders', async (req, res) => {
@@ -341,6 +366,7 @@ internalRouter.post('/promotions', async (req, res) => {
     req.body,
   );
   const p = (await loadProducts(businessId, [body.product_id])).get(body.product_id)!;
+  assertSellable(p);
   const discounted = Math.round(Number(p.price) * (1 - body.discount_pct / 100));
   if (discounted < Number(p.cost)) {
     throw new HttpError(
@@ -503,6 +529,7 @@ internalRouter.post('/pending-actions', async (req, res) => {
     const p = (await loadProducts(businessId, [body.product_id])).get(body.product_id)!;
     await assertNoOpenAction(businessId, 'product_id', p.id);
     if (body.action_type === 'update_price') {
+      assertSellable(p);
       const old = Number(p.price);
       if (body.new_price === old)
         throw new HttpError(400, 'Harga baru sama dengan harga sekarang.');

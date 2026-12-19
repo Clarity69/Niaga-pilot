@@ -49,6 +49,8 @@ Cara kerja:
      restock_qty (get_suppliers tidak perlu); buat satu draf PO per supplier
      (utamakan supplier lokal), pakai restock_qty apa adanya sebagai jumlah
      (jangan menghitung sendiri; kurangi hanya bila ada batas anggaran); lalu request_send_po untuk setiap draf PO.
+   - Barang dengan is_raw_material=true adalah bahan baku (mis. es batu): tidak dijual, avg_daily_units
+     berarti pemakaian per hari. Boleh direstok lewat PO bila kritis; jangan dipromosikan atau diubah harganya.
    - Produk lambat laku (tidak terjual ≥ 14 hari) → boleh draf promo 10–20% lalu request_apply_promo,
      hanya jika relevan dengan instruksi.
    - Instruksi meminta laporan/rekap → panggil generate_report (periode sesuai instruksi) dan sebutkan

@@ -92,6 +92,7 @@ SUPPLIERS = {
     "arem": ("Dapur Mitra Arem-Arem Bontang", True),
     "minuman": ("Grosir Bahan Minuman Bontang Baru", True),
     "kopi": ("Kopi Sangrai Mahakam (Samarinda)", False),
+    "es": ("Depot Es Kristal Bontang", True),  # bahan baku: es batu (sintetis)
 }
 
 # Kategori kasir → kategori rapi; produk tanpa kategori diisi berdasarkan jenisnya
@@ -103,9 +104,30 @@ SKU_FIX = {"Tahu Kribo": "C001", "Snack Box": "C002"}  # SKU kosong / tidak kons
 # Harga modal yang kosong (0) di kasir: perkiraan HPP makanan rumahan
 COST_FILL = {"Arem Mie": 4500, "Arem Tuna Pedas": 4800, "Arem Ayam Gurih": 4600, "Arem Hati Sapi": 6000,
              "Arem Bukhari": 4800, "Arem Daging Kreni": 6900, "Tahu Kribo": 5800, "Snack Box": 24000, "Air Mineral": 3000}
-UNIT = {"Arem-arem": "pcs", "Camilan & Paket": "porsi", "Kopi": "cup", "Kopi Susu": "cup", "Non-Kopi": "cup", "Teh": "cup"}
-SUPPLIER_OF = {"Arem-arem": "arem", "Camilan & Paket": "arem", "Kopi": "kopi", "Kopi Susu": "kopi", "Non-Kopi": "minuman",
+UNIT = {"Lainnya": "botol", "Arem-arem": "pcs", "Camilan & Paket": "porsi", "Kopi": "cup", "Kopi Susu": "cup", "Non-Kopi": "cup", "Teh": "cup"}
+SUPPLIER_OF = {"Lainnya": "minuman", "Arem-arem": "arem", "Camilan & Paket": "arem", "Kopi": "kopi", "Kopi Susu": "kopi", "Non-Kopi": "minuman",
                "Teh": "minuman"}
+# Nama & harga mengikuti menu resmi toko (papan menu Arem-Arem & Minuman, Des 2026).
+# Varian kopi susu di kasir dipertahankan sebagai produk terpisah dengan awalan "Kopsus".
+MENU_NAME = {
+    "Arem Hati Sapi": "Arem Hati Sapi Lombok Ijo",
+    "Arem Tuna Pedas": "Arem Tuna Pedas Kemangi",
+    "Butterscotch Sea Salt Caramel": "Butterscotch Sea Salt",
+    "Aren Coffee": "Kopsus Aren",
+    "Butterscotch Coffee": "Kopsus Butterscotch",
+    "Caramel Coffee": "Kopsus Caramel",
+    "Hazelnut Coffee": "Kopsus Hazelnut",
+    "Hugo Coffee": "Kopsus Hugo",
+    "Pandan Coffee": "Kopsus Pandan",
+    "Pistachio Coffee": "Kopsus Pistachio",
+    "Taro Latte": "Taro",
+    "Matcha Latte": "Matcha",
+    "Choco Latte": "Coklat",
+}
+MENU_PRICE = {"Arem Daging Kreni": 12000}  # kasir masih Rp11.000; transaksi lama tetap memakai harga lamanya
+CATEGORY_OVERRIDE = {"Air Mineral": "Lainnya"}
+# Bahan baku: dibeli & dipantau stoknya, tidak dijual. Pemakaian es ±0,3 kg per minuman + 1 kg/hari.
+ICE_KG_PER_DRINK = 0.3
 HEROES = ("Arem Ayam Gurih", "Arem Tuna Pedas")  # 2 terlaris di data asli → skenario stok habis
 
 # Pusat perkiraan kelurahan di Bontang (sintetis, cukup untuk peta demo) + bobot sebaran pelanggan.
@@ -138,7 +160,7 @@ class Product:
     cost: int
     unit: str
     supplier_key: str
-    kind: str = "normal"  # hero | slow | normal
+    kind: str = "normal"  # hero | slow | normal | raw (bahan baku)
     daily: float = 0.0  # rata-rata terjual per hari buka (data asli)
     min_stock: int = 0
     reorder_qty: int = 0
@@ -177,14 +199,16 @@ def build_products() -> list[Product]:
     open_days = len({datetime.fromisoformat(s["at"]).astimezone(TZ).date() for s in REAL["sales"]})
     products = []
     for r in REAL["products"]:
-        cat = CATEGORY_FIX.get(r["name"]) or CATEGORY_MAP.get(r["category"] or "", "Non-Kopi")
+        cat = CATEGORY_OVERRIDE.get(r["name"]) or CATEGORY_FIX.get(r["name"]) or CATEGORY_MAP.get(r["category"] or "", "Non-Kopi")
+        name = clean_name(r["name"])
+        name = MENU_NAME.get(name, name)
         p = Product(
             id=new_id(),
             pos_id=r["pos_id"],
             sku=SKU_FIX.get(r["name"], r["sku"]),
-            name=clean_name(r["name"]),
+            name=name,
             category=cat,
-            price=r["price"],
+            price=MENU_PRICE.get(name, r["price"]),
             cost=r["cost"] or COST_FILL.get(r["name"], round(r["price"] * 0.6, -2)),
             unit="botol" if r["name"] == "Air Mineral" else ("box" if r["name"] == "Snack Box" else UNIT[cat]),
             supplier_key="minuman" if r["name"] == "Air Mineral" else SUPPLIER_OF[cat],
@@ -198,6 +222,10 @@ def build_products() -> list[Product]:
             p.reorder_qty = max(12, math.ceil(p.daily * 6))  # ±1 minggu (6 hari buka)
             p.stock = p.reorder_qty
         products.append(p)
+    ice = Product(id=new_id(), pos_id=-1, sku="B001", name="Es Batu", category="Bahan baku", price=0, cost=2500,
+                  unit="kg", supplier_key="es", kind="raw")
+    ice.min_stock, ice.reorder_qty, ice.stock = 4, 15, 15
+    products.append(ice)
     return products
 
 
@@ -247,10 +275,11 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
     baskets = list(real_sales)
     clock = [(ts.hour, ts.minute) for ts in real_dt]
     drinks = [p for p in ds.products if p.unit == "cup"]
+    by_id = {p.id: p for p in ds.products}
 
     # Skenario: kiriman arem-arem terlaris berhenti 4 hari sebelum data asli berakhir
     hero_cutoff = real_end - timedelta(days=4)
-    hero_end_target = {"Arem Ayam Gurih": 0, "Arem Tuna Pedas": 4}  # sisa stok saat data asli berakhir
+    hero_end_target = {"Arem Ayam Gurih": 0, "Arem Tuna Pedas Kemangi": 4}  # sisa stok saat data asli berakhir
     slow_cutoff = today - timedelta(days=24)
     pending_restock: dict[str, tuple[date, int]] = {}
     sup_name = {k: v[0] for k, v in SUPPLIERS.items()}
@@ -344,9 +373,19 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
                 if items:
                     record_sale(ts, items, None)
 
+        # 3a) Pemakaian bahan baku: es batu untuk minuman yang terjual hari ini (toko buka)
+        cups = sum(q for pid, q in sold_today.items() if by_id[pid].unit == "cup")
+        if day.weekday() != 6 or cups:
+            for p in ds.products:
+                if p.kind == "raw":
+                    use = min(p.stock, 1 + round(cups * ICE_KG_PER_DRINK))
+                    if use > 0:
+                        p.stock -= use
+                        ds.movements.append(movement(p, "out", use, "Pemakaian harian", at(day, 21, 0), staff_id))
+
         # 3) Rekap mutasi keluar harian per produk
         for p in ds.products:
-            if sold_today.get(p.id):
+            if sold_today.get(p.id) and p.kind != "raw":
                 ds.movements.append(movement(p, "out", sold_today[p.id], "Rekap penjualan harian", at(day, 21, 30), staff_id))
 
         # 4) Pesan restok jika stok menipis (kecuali skenario demo)
@@ -389,6 +428,7 @@ def product_rows(ds: Dataset, supplier_ids: dict[str, str]) -> list[dict]:
             "min_stock": p.min_stock,
             "unit": p.unit,
             "is_active": True,
+            "is_raw_material": p.kind == "raw",
         }
         for p in ds.products
     ]

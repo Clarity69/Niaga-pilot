@@ -35,6 +35,7 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
     unit: product?.unit ?? 'pcs',
     supplier_id: product?.supplier_id ?? '',
   });
+  const [raw, setRaw] = useState(product?.is_raw_material ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
@@ -52,11 +53,13 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
       sku: form.sku,
       name: form.name,
       category: form.category,
-      price,
+      // Bahan baku tidak dijual: harga jual 0
+      price: raw ? 0 : price,
       cost,
       min_stock: Number(form.min_stock),
       unit: form.unit,
       supplier_id: form.supplier_id || null,
+      is_raw_material: raw,
     };
     try {
       if (product)
@@ -94,6 +97,20 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
         <Field label="Nama produk" className="sm:col-span-2">
           <Input value={form.name} onChange={set('name')} required minLength={2} />
         </Field>
+        <label className="flex min-h-11 items-start gap-3 rounded-xl bg-well px-3 py-2.5 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={raw}
+            onChange={(e) => setRaw(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-primary-600"
+          />
+          <span>
+            <span className="font-medium text-ink-900">Bahan baku</span>
+            <span className="block text-ink-500">
+              Dibeli dari supplier dan dipantau stoknya, tetapi tidak dijual (mis. es batu).
+            </span>
+          </span>
+        </label>
         <Field
           label={
             <>
@@ -116,19 +133,24 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
             ))}
           </datalist>
         </Field>
-        <Field label="Harga jual (Rp)">
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={100}
-            value={form.price}
-            onChange={set('price')}
-            required
-            className="tabular-nums"
-          />
-        </Field>
-        <Field label="Harga modal (Rp)" hint={margin !== null ? `Margin ${margin}%` : undefined}>
+        {!raw && (
+          <Field label="Harga jual (Rp)">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={100}
+              value={form.price}
+              onChange={set('price')}
+              required
+              className="tabular-nums"
+            />
+          </Field>
+        )}
+        <Field
+          label={raw ? 'Harga beli per satuan (Rp)' : 'Harga modal (Rp)'}
+          hint={!raw && margin !== null ? `Margin ${margin}%` : undefined}
+        >
           <Input
             type="number"
             inputMode="numeric"

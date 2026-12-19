@@ -40,7 +40,8 @@ pemilik usaha (lihat [Data demo](#data-demo)).
   - 4 KPI dibandingkan dengan minggu sebelumnya.
   - Tren omzet, produk terlaris, porsi kategori, dan perkiraan kapan stok habis.
 - **Produk & stok.** Mutasi stok dan badge klasifikasi ML: _laris_, _stabil_, _lambat_,
-  _berisiko habis_.
+  _berisiko habis_. Bahan baku (mis. es batu) dipantau stok dan pemakaiannya serta bisa dipesan
+  lewat PO, tetapi tidak bisa dijual atau dipromosikan.
 - **Penjualan.** Pencatatan cepat yang otomatis mengurangi stok, dengan filter tanggal dan saluran.
 - **Pelanggan.** Peta sebaran pelanggan (Leaflet + OpenStreetMap).
 - **_Supplier_ & PO.**

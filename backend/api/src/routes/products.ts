@@ -11,7 +11,7 @@ export const productsRouter = Router();
 productsRouter.use(requireAuth);
 
 const PRODUCT_FIELDS =
-  'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
+  'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, is_raw_material, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
 
 const productInput = z.object({
   sku: z.string().trim().min(1, 'wajib diisi').max(30),
@@ -22,6 +22,8 @@ const productInput = z.object({
   min_stock: z.number().int().nonnegative(),
   unit: z.string().trim().min(1).max(20).default('pcs'),
   supplier_id: uuid.nullable().optional(),
+  // Bahan baku (mis. es batu): dibeli & dipantau stoknya, tidak dijual
+  is_raw_material: z.boolean().optional(),
 });
 
 /** Pastikan supplier milik usaha yang sama (service role bypass RLS, jadi wajib dicek manual). */
@@ -36,9 +38,13 @@ async function assertSupplier(businessId: string, supplierId: string | null | un
   if (!data) throw new HttpError(400, 'Supplier tidak ditemukan.');
 }
 
-// GET /api/products?q=&category=&status=all|active|inactive|critical
+// GET /api/products?q=&category=&status=all|active|inactive|critical&kind=all|menu|raw
 productsRouter.get('/', async (req, res) => {
-  const { category, status = 'active' } = req.query as Record<string, string | undefined>;
+  const {
+    category,
+    status = 'active',
+    kind = 'all',
+  } = req.query as Record<string, string | undefined>;
   let query = supabaseAdmin
     .from('products')
     .select(PRODUCT_FIELDS)
@@ -51,6 +57,8 @@ productsRouter.get('/', async (req, res) => {
   if (category) query = query.eq('category', category);
   if (status === 'active' || status === 'critical') query = query.eq('is_active', true);
   if (status === 'inactive') query = query.eq('is_active', false);
+  if (kind === 'menu') query = query.eq('is_raw_material', false);
+  if (kind === 'raw') query = query.eq('is_raw_material', true);
 
   let rows = unwrap(await query);
   // Filter "stok kritis" membandingkan dua kolom (stock ≤ min_stock), dilakukan di sini.

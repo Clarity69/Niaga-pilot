@@ -41,11 +41,13 @@ export default function ProductsPage() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState<Status>('active');
+  const [kind, setKind] = useState<'all' | 'menu' | 'raw'>('all');
   const debouncedQ = useDebounced(q);
 
   const params = new URLSearchParams({ status });
   if (debouncedQ) params.set('q', debouncedQ);
   if (category) params.set('category', category);
+  if (kind !== 'all') params.set('kind', kind);
   const { data, error, loading, reload } = useApi<{ data: Product[] }>(`/api/products?${params}`);
   // Daftar kategori & supplier untuk filter dan form (semua produk, tanpa filter)
   const all = useApi<{ data: Product[] }>('/api/products?status=all');
@@ -147,6 +149,16 @@ export default function ProductsPage() {
             ))}
           </Select>
           <Select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as 'all' | 'menu' | 'raw')}
+            aria-label="Filter jenis"
+            className="md:w-48"
+          >
+            <option value="all">Menu dan bahan baku</option>
+            <option value="menu">Menu yang dijual</option>
+            <option value="raw">Bahan baku</option>
+          </Select>
+          <Select
             value={status}
             onChange={(e) => setStatus(e.target.value as Status)}
             aria-label="Filter status"
@@ -227,6 +239,11 @@ export default function ProductsPage() {
                       <p className="font-semibold text-ink-900">{p.name}</p>
                       <p className="text-xs text-ink-500">
                         <span className="font-mono">{p.sku}</span>
+                        {p.is_raw_material && (
+                          <span className="ml-2">
+                            <Badge tone="info">Bahan baku</Badge>
+                          </span>
+                        )}
                         {!p.is_active && (
                           <span className="ml-2">
                             <Badge>Nonaktif</Badge>
@@ -235,13 +252,21 @@ export default function ProductsPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3 text-ink-500">{p.category}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(p.price)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {p.is_raw_material ? (
+                        <span className="text-ink-500">Tidak dijual</span>
+                      ) : (
+                        formatRupiah(p.price)
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <StockBar stock={p.stock} min={p.min_stock} unit={p.unit} />
                     </td>
                     <td className="px-4 py-3">
                       {labels.get(p.id) ? (
                         <ClassificationBadge c={labels.get(p.id)!} />
+                      ) : p.is_raw_material ? (
+                        <span className="text-ink-500">Bahan baku</span>
                       ) : classification.loading ? (
                         <span
                           className="inline-block h-6 w-20 animate-pulse rounded-full bg-border"
