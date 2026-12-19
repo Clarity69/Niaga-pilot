@@ -17,9 +17,9 @@ export type Brand = {
 const asset = (name: string) => fileURLToPath(new URL(`../../assets/${name}`, import.meta.url));
 
 const HUGO: Brand = {
-  colors: { primary: '#1f6a3a', accent: '#c9a13b' },
+  colors: { primary: '#2f6a45', accent: '#9d6730' },
   drawLogo(doc, x, y) {
-    const height = 44;
+    const height = 52;
     doc.image(asset('hugo-logo.png'), x, y, { height });
     return height;
   },

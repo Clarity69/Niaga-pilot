@@ -10,7 +10,7 @@ const LOGOS: Record<string, { light: string; dark: string; width: number; height
     light: '/brand/hugo-logo.webp',
     dark: '/brand/hugo-logo-dark.webp',
     width: 480,
-    height: 174,
+    height: 242,
   },
 };
 
