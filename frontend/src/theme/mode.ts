@@ -38,3 +38,21 @@ export function subscribeMode(cb: () => void) {
     m.removeEventListener('change', cb);
   };
 }
+
+/** Pilihan yang tersimpan: mode tetap, atau 'system' bila mengikuti perangkat. */
+export type ModeChoice = Mode | 'system';
+
+export function modeChoice(): ModeChoice {
+  return storedMode() ?? 'system';
+}
+
+/** Hapus pilihan pengguna sehingga tampilan kembali mengikuti preferensi sistem. */
+export function followSystemMode() {
+  delete document.documentElement.dataset.mode;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Penyimpanan diblokir: abaikan
+  }
+  window.dispatchEvent(new Event('niagapilot-mode'));
+}
