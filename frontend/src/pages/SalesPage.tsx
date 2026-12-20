@@ -5,7 +5,8 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { Field, Input, Select } from '../components/ui/Field';
+import { DateRangeFilter } from '../components/ui/DateRangeFilter';
+import { Field, Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Pagination } from '../components/ui/Pagination';
 import { TableSkeleton } from '../components/ui/Skeleton';
@@ -55,14 +56,16 @@ export default function SalesPage() {
         }
       />
       <Card>
-        <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-3">
-          <Field label="Dari tanggal">
-            <Input type="date" value={from} max={to || undefined} onChange={onFilter(setFrom)} />
-          </Field>
-          <Field label="Sampai tanggal">
-            <Input type="date" value={to} min={from || undefined} onChange={onFilter(setTo)} />
-          </Field>
-          <Field label="Saluran">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border p-4">
+          <DateRangeFilter
+            value={{ from, to }}
+            onChange={(r) => {
+              setFrom(r.from);
+              setTo(r.to);
+              setPage(1);
+            }}
+          />
+          <Field label="Saluran" className="w-full sm:w-56">
             <Select value={channel} onChange={onFilter(setChannel)}>
               <option value="">Semua saluran</option>
               <option value="offline">Toko (langsung)</option>

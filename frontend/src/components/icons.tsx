@@ -524,3 +524,12 @@ export const Settings = make(
     <circle cx="12" cy="12" r="3" />
   </>,
 );
+export const CalendarRange = make(
+  'CalendarRange',
+  <>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M16 2v3M3 9h18M8 2v3m9 8h-6m2 4H7m0-4h.01M17 17h.01" />
+  </>,
+);
+export const Check = make('Check', <path d="M5 13l4 4L19 7" />);
+export const ChevronDown = make('ChevronDown', <path d="m6 9 6 6 6-6" />);
