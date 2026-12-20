@@ -1,7 +1,6 @@
 import type {
   InputHTMLAttributes,
   ReactNode,
-  SelectHTMLAttributes,
   TextareaHTMLAttributes,
   Ref,
 } from 'react';
@@ -36,9 +35,8 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${control} font-normal ${props.className ?? ''}`} />;
 }
 
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${control} font-normal ${props.className ?? ''}`} />;
-}
+/** Dropdown kustom (bukan <select> bawaan browser), API sama: value, onChange, <option>. */
+export { Select } from './Select';
 
 export function Textarea(
   props: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> },
