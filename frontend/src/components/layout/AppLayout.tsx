@@ -157,11 +157,10 @@ function SidebarContent({
         {toggle}
       </div>
       {me && (
-        <div className="rounded-xl bg-canvas px-3 py-2">
-          <p className="text-xs text-ink-500">Usaha</p>
+        <div className="border-b border-border px-3 pb-4">
           <BusinessMark
             name={me.business.name}
-            className="my-1.5 w-36"
+            className="mb-1.5 w-28"
             fallback={
               <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
             }
