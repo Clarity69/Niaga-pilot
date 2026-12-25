@@ -1,17 +1,8 @@
-import {
-  Bell,
-  Compass,
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  X,
-} from '../icons';
+import { Compass, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, X } from '../icons';
 import { ModeToggle } from '../../theme/ModeToggle';
 import { BusinessMark } from '../../features/business/BusinessMark';
-import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../ui/Badge';
 import { Term } from '../ui/Term';
@@ -57,15 +48,79 @@ function SideNavLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
           collapsed ? 'justify-center px-0' : 'px-3'
         } ${
           isActive
-            ? 'bg-primary-600 font-semibold text-on-primary'
-            : 'text-ink-500 hover:bg-well hover:text-ink-900'
-        }`
+            ? 'bg-primary-50 font-semibold text-primary-700'
+            : 'text-ink-500 hover:bg-well hover:text-ink-900 active:bg-border'
+        } ${item.group && item !== NAV_ITEMS[0] && collapsed ? 'mt-3' : ''}`
       }
     >
       <Icon size={20} aria-hidden />
       <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
       {item.showPendingBadge && <PendingBadge compact={collapsed} />}
     </NavLink>
+  );
+}
+
+/**
+ * Daftar menu sidebar dengan judul kelompok dan garis penanda menu aktif yang bergeser
+ * (transform saja; diam bila pengguna mengurangi gerakan). Garis hanya penegas: menu aktif
+ * tetap ditandai latar dan aria-current.
+ */
+function SideNav({ collapsed }: { collapsed: boolean }) {
+  const navRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const [rail, setRail] = useState<{ y: number; h: number } | null>(null);
+  const [animate, setAnimate] = useState(false);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const place = () => {
+      const active = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      setRail(active ? { y: active.offsetTop, h: active.offsetHeight } : null);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [pathname, collapsed]);
+
+  // Transisi baru aktif setelah posisi pertama terpasang, agar garis tidak meluncur saat dimuat.
+  useEffect(() => {
+    if (!rail || animate) return;
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, [rail, animate]);
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Navigasi utama"
+      className={`relative flex flex-1 flex-col gap-0.5 ${collapsed ? 'w-full' : ''}`}
+    >
+      <span
+        aria-hidden
+        style={{ transform: `translateY(${rail?.y ?? 0}px)`, height: rail?.h ?? 0 }}
+        className={`pointer-events-none absolute left-0 top-0 z-[1] flex items-center ${
+          rail ? 'opacity-100' : 'opacity-0'
+        } ${animate ? 'transition-transform duration-300 ease-out motion-reduce:transition-none' : ''} ${
+          collapsed ? '-ml-2' : '-ml-4'
+        }`}
+      >
+        <span className="h-6 w-1 rounded-r-md bg-primary-600" />
+      </span>
+      {NAV_ITEMS.map((item) => (
+        <div key={item.to} className="contents">
+          {item.group && !collapsed && (
+            <p
+              className={`px-3 pb-1 text-xs text-ink-500 ${item === NAV_ITEMS[0] ? 'pt-1' : 'pt-4'}`}
+            >
+              {item.group}
+            </p>
+          )}
+          <SideNavLink item={item} collapsed={collapsed} />
+        </div>
+      ))}
+    </nav>
   );
 }
 
@@ -82,34 +137,16 @@ function Logo({ compact = false }: { compact?: boolean }) {
 
 /**
  * Isi sidebar (dipakai di sidebar desktop dan drawer mobile).
- * `collapsed`: rel ikon 64px. `onToggle`: tombol ciut/lebarkan (hanya di desktop).
+ * `collapsed`: rel ikon 64px. Tombol ciut/lebarkan ada di luar sidebar (SidebarToggle).
  */
 function SidebarContent({
   collapsed = false,
-  onToggle,
   onOpenSettings,
 }: {
   collapsed?: boolean;
-  onToggle?: () => void;
   onOpenSettings: () => void;
 }) {
   const { me, signOut } = useAuth();
-  const toggle = onToggle && (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
-      aria-expanded={!collapsed}
-      title={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
-      className={iconButton}
-    >
-      {collapsed ? (
-        <PanelLeftOpen size={18} aria-hidden />
-      ) : (
-        <PanelLeftClose size={18} aria-hidden />
-      )}
-    </button>
-  );
   const settings = (
     <button
       type="button"
@@ -135,14 +172,9 @@ function SidebarContent({
 
   if (collapsed)
     return (
-      <div className="flex h-full flex-col items-center gap-3 overflow-y-auto px-2 py-4">
+      <div className="flex h-full flex-col items-center gap-3 overflow-x-hidden overflow-y-auto px-2 py-4">
         <Logo compact />
-        {toggle}
-        <nav aria-label="Navigasi utama" className="flex w-full flex-1 flex-col gap-0.5">
-          {NAV_ITEMS.map((item) => (
-            <SideNavLink key={item.to} item={item} collapsed />
-          ))}
-        </nav>
+        <SideNav collapsed />
         <div className="flex w-full flex-col items-center gap-1 border-t border-border pt-3">
           {settings}
           {me && logout}
@@ -151,28 +183,25 @@ function SidebarContent({
     );
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      <div className="flex items-center justify-between gap-2">
-        <Logo />
-        {toggle}
+    <div className="flex h-full flex-col gap-3 overflow-x-hidden overflow-y-auto p-4 [scrollbar-width:thin]">
+      {/* Usaha pengguna tampil utama; logo NiagaPilot hanya tampil bila belum ada data usaha. */}
+      <div className="border-b border-border pb-4">
+        {me ? (
+          <div className="min-w-0 pl-3 pt-1">
+            <BusinessMark
+              name={me.business.name}
+              className="mb-1.5 w-28"
+              fallback={
+                <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
+              }
+            />
+            <p className="text-xs text-ink-500">{me.business.city}</p>
+          </div>
+        ) : (
+          <Logo />
+        )}
       </div>
-      {me && (
-        <div className="border-b border-border px-3 pb-4">
-          <BusinessMark
-            name={me.business.name}
-            className="mb-1.5 w-28"
-            fallback={
-              <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
-            }
-          />
-          <p className="text-xs text-ink-500">{me.business.city}</p>
-        </div>
-      )}
-      <nav aria-label="Navigasi utama" className="flex flex-1 flex-col gap-0.5">
-        {NAV_ITEMS.map((item) => (
-          <SideNavLink key={item.to} item={item} collapsed={false} />
-        ))}
-      </nav>
+      <SideNav collapsed={false} />
       {!me && <div className="border-t border-border pt-3">{settings}</div>}
       {me && (
         <div className="border-t border-border pt-3">
@@ -248,12 +277,26 @@ function AppLayoutInner() {
           collapsed ? 'w-16' : 'w-60'
         }`}
       >
-        <SidebarContent
-          collapsed={collapsed}
-          onToggle={() => setSidebarCollapsed(!collapsed)}
-          onOpenSettings={openSettings}
-        />
+        <SidebarContent collapsed={collapsed} onOpenSettings={openSettings} />
       </aside>
+
+      {/* Tombol ciut/lebarkan: di luar sidebar, menempel di tepi kanannya (hanya desktop). */}
+      <button
+        type="button"
+        onClick={() => setSidebarCollapsed(!collapsed)}
+        aria-label={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
+        aria-expanded={!collapsed}
+        title={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
+        className={`fixed top-6 z-40 hidden size-7 items-center justify-center rounded-full border border-border bg-surface text-ink-500 shadow-sm transition-colors duration-[120ms] hover:bg-well hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:flex after:absolute after:-inset-2 after:content-[''] ${
+          collapsed ? 'left-[3.0625rem]' : 'left-[14.0625rem]'
+        }`}
+      >
+        {collapsed ? (
+          <PanelLeftOpen size={14} aria-hidden />
+        ) : (
+          <PanelLeftClose size={14} aria-hidden />
+        )}
+      </button>
 
       {/* Top bar mobile */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-2 py-1 lg:hidden">
@@ -299,31 +342,7 @@ function AppLayoutInner() {
 
       {/* Konten */}
       <main className={`pb-24 lg:pb-0 ${collapsed ? 'lg:pl-16' : 'lg:pl-60'}`}>
-        {/* Top bar desktop: persetujuan yang menunggu + mode tampilan */}
-        <div className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-1 border-b border-border bg-canvas/90 px-6 backdrop-blur lg:flex">
-          <Link
-            to="/persetujuan"
-            aria-label={
-              PENDING_COUNT > 0
-                ? `Persetujuan, ${PENDING_COUNT} menunggu`
-                : 'Persetujuan, tidak ada yang menunggu'
-            }
-            title="Persetujuan"
-            className="relative flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-500 transition-colors duration-[120ms] hover:bg-well hover:text-ink-900"
-          >
-            <Bell size={20} aria-hidden />
-            {PENDING_COUNT > 0 && (
-              <span
-                className="absolute right-1.5 top-1.5 min-w-4 rounded-full bg-accent-500 px-1 text-center text-[11px] font-bold leading-4 text-on-accent tabular-nums"
-                aria-hidden
-              >
-                {PENDING_COUNT}
-              </span>
-            )}
-          </Link>
-          <ModeToggle />
-        </div>
-        <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+        <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:py-8">
           <Outlet />
         </div>
       </main>

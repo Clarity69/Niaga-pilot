@@ -47,6 +47,12 @@
   --color-panel-ink: oklch(97% 0.01 186);
   --color-panel-muted: oklch(86% 0.035 186);
 
+  /* Alias nama shadcn ke token proyek (dipakai komponen Evil Charts). Ikut berganti saat mode gelap. */
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-ink-900);
+  --color-muted: var(--color-well);
+  --color-muted-foreground: var(--color-ink-500);
+
   /* Warna grafik Recharts, berurutan */
   --color-chart-1: oklch(51.1% 0.086 186.4);
   --color-chart-2: oklch(76.9% 0.165 70.1);

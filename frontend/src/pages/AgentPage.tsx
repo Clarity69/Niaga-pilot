@@ -140,22 +140,29 @@ export default function AgentPage() {
                     setInstruction(s);
                     inputRef.current?.focus();
                   }}
-                  className="inline-flex min-h-9 items-center rounded-full bg-well px-3 text-left text-sm text-ink-700 transition-colors duration-[120ms] hover:bg-primary-100 hover:text-primary-900 disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex min-h-9 items-center rounded-full bg-well px-3 text-left text-sm text-ink-700 transition-colors duration-[120ms] hover:bg-primary-100 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   {s}
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               {!isOwner ? (
-                <p className="flex items-center gap-1 text-xs text-ink-500">
-                  <Lock size={12} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
+                <p className="flex items-center gap-1.5 text-sm text-ink-500">
+                  <Lock size={14} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
                 </p>
               ) : busy ? (
-                <p className="text-xs text-ink-500">Tunggu sampai instruksi sebelumnya selesai.</p>
+                <p className="text-sm text-ink-500">Tunggu sampai instruksi sebelumnya selesai.</p>
               ) : (
-                <p className="text-right text-xs text-ink-500">
-                  Ctrl + Enter untuk mengirim
+                <p className="text-sm text-ink-500">
+                  <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
+                    Ctrl
+                  </kbd>{' '}
+                  +{' '}
+                  <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
+                    Enter
+                  </kbd>{' '}
+                  untuk mengirim
                   {quota.data && (
                     <span
                       className={`block ${
@@ -193,6 +200,16 @@ export default function AgentPage() {
       )}
 
       {!runId && history.data && <HowItWorks />}
+      {!history.data && !history.error && (
+        <div
+          className="grid gap-6 xl:grid-cols-12"
+          aria-busy="true"
+          aria-label="Memuat riwayat agent"
+        >
+          <Skeleton className="h-64 w-full rounded-2xl xl:col-span-7" />
+          <Skeleton className="h-64 w-full rounded-2xl xl:col-span-5" />
+        </div>
+      )}
 
       {runId && (
         <div className="grid gap-6 xl:grid-cols-12">

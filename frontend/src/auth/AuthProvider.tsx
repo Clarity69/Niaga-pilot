@@ -3,6 +3,30 @@ import { api, ApiError } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import { AuthContext, type AuthState, type AuthStatus, type Me } from './context';
 
+// Profil terakhir disimpan di perangkat agar memuat ulang halaman langsung menampilkan aplikasi,
+// tanpa menunggu GET /api/me (bisa beberapa detik). Profil tetap diambil ulang di belakang layar,
+// dan role yang menentukan izin tetap diperiksa backend di setiap request.
+const ME_KEY = 'niagapilot-me';
+
+function readCachedMe(userId: string): Me | null {
+  try {
+    const raw = localStorage.getItem(ME_KEY);
+    const cached = raw ? (JSON.parse(raw) as Me) : null;
+    return cached?.user.id === userId ? cached : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedMe(me: Me | null) {
+  try {
+    if (me) localStorage.setItem(ME_KEY, JSON.stringify(me));
+    else localStorage.removeItem(ME_KEY);
+  } catch {
+    // Penyimpanan diblokir (mode privat): lanjut tanpa cache.
+  }
+}
+
 /**
  * Menyimpan status login. Alurnya:
  * 1. Supabase Auth mengelola sesi (token) di browser.
@@ -14,20 +38,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadMe = useCallback(async () => {
-    setStatus('loading');
-    setError(null);
+  /** `background`: aplikasi sudah tampil dari cache; jangan kembali ke layar memuat. */
+  const loadMe = useCallback(async (background = false) => {
+    if (!background) {
+      setStatus('loading');
+      setError(null);
+    }
     try {
-      setMe(await api<Me>('/api/me'));
+      const fresh = await api<Me>('/api/me');
+      writeCachedMe(fresh);
+      setMe(fresh);
       setStatus('ready');
     } catch (e) {
       // Token kedaluwarsa/tidak valid → kembali ke halaman masuk.
       if (e instanceof ApiError && e.status === 401) {
+        writeCachedMe(null);
         await supabase.auth.signOut();
         setMe(null);
         setStatus('signedOut');
         return;
       }
+      // Gagal jaringan saat sudah tampil dari cache: tetap pakai data terakhir.
+      if (background) return;
       setError(e instanceof Error ? e.message : 'Gagal memuat profil.');
       setStatus('error');
     }
@@ -37,12 +69,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
-      if (data.session) void loadMe();
-      else setStatus('signedOut');
+      if (!data.session) {
+        setStatus('signedOut');
+        return;
+      }
+      const cached = readCachedMe(data.session.user.id);
+      if (cached) {
+        setMe(cached);
+        setStatus('ready');
+      }
+      void loadMe(!!cached);
     });
     // Sinkron jika user keluar (mis. dari tab lain) atau sesi berakhir.
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        writeCachedMe(null);
         setMe(null);
         setStatus('signedOut');
       }
@@ -69,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    writeCachedMe(null);
     await supabase.auth.signOut();
   }, []);
 

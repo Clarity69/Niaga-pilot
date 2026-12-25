@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Term } from '../../components/ui/Term';
-import { formatNumber, formatRupiahShort, percentChange } from '../../lib/format';
+import { formatNumber, percentChange } from '../../lib/format';
 import type { AnalyticsSummary, StockoutRow } from '../../lib/types';
 import { usePending } from '../approvals/pending-context';
 import { AskAgentCard } from './AskAgentCard';
@@ -12,147 +12,102 @@ import { AskAgentCard } from './AskAgentCard';
 const ASK_WHY = 'Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?';
 const ASK_RESTOCK = 'Produk apa yang perlu segera direstok? Siapkan draf PO-nya.';
 
-type Finding = {
-  key: string;
-  figure: string;
-  tone: 'danger' | 'accent' | 'success';
-  label: ReactNode;
-  detail: ReactNode;
-};
-
-const FIGURE_TONE = {
-  danger: 'text-danger-600',
-  accent: 'text-accent-700',
-  success: 'text-success-600',
-} as const;
+/** "a", "a dan b", "a, b dan c" */
+function joinId(parts: string[]) {
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} dan ${parts[parts.length - 1]}`;
+}
 
 /**
- * Brief di puncak Dashboard: temuan terpenting minggu ini (angka yang sama dengan KPI)
- * di kiri, dan satu langkah berikutnya di kanan. Pola saran proaktif seperti Shopify
- * Sidekick, tetapi pemilik yang menekan tombol: agent tidak berjalan otomatis.
+ * Kartu "minggu ini" di puncak Dashboard: satu kalimat status, satu langkah berikutnya di
+ * kanan judul, lalu angka KPI (children) dan saran pertanyaan untuk agent. Angka tidak
+ * diulang di kalimat dan di KPI; kalimat hanya merangkum apa yang perlu ditangani.
+ * Pola saran proaktif seperti Shopify Sidekick, tetapi pemilik yang menekan tombol.
  */
 export function AttentionCard({
   summary,
   stock,
+  failed = false,
+  children,
 }: {
   summary?: AnalyticsSummary;
   stock?: StockoutRow[];
+  /** Data gagal dimuat (pesan galat tampil di atas): jangan tampilkan kerangka memuat. */
+  failed?: boolean;
+  children: ReactNode;
 }) {
   const { isOwner } = useAuth();
   const { count } = usePending();
+  const ready = !!summary && !!stock;
 
-  if (!summary || !stock) return <Skeleton className="mb-6 h-64 w-full rounded-2xl" />;
+  const change = summary
+    ? percentChange(Number(summary.revenue), Number(summary.revenue_prev))
+    : null;
+  const empty = stock?.filter((r) => r.status === 'habis').length ?? 0;
+  const low = stock?.filter((r) => r.status === 'kritis').length ?? 0;
+  const down = change !== null && change <= -10;
 
-  const change = percentChange(Number(summary.revenue), Number(summary.revenue_prev));
-  const empty = stock.filter((r) => r.status === 'habis');
-  const low = stock.filter((r) => r.status === 'kritis');
-  const findings: Finding[] = [];
-
-  if (change !== null && change <= -10) {
-    findings.push({
-      key: 'down',
-      figure: `${formatNumber(Math.abs(change))}%`,
-      tone: 'danger',
-      label: 'Omzet 7 hari turun',
-      detail: (
-        <>
-          {formatRupiahShort(Number(summary.revenue))} dibanding{' '}
-          {formatRupiahShort(Number(summary.revenue_prev))} minggu sebelumnya
-        </>
-      ),
-    });
-  } else if (change !== null && change >= 10) {
-    findings.push({
-      key: 'up',
-      figure: `${formatNumber(change)}%`,
-      tone: 'success',
-      label: 'Omzet 7 hari naik',
-      detail: 'dibanding minggu sebelumnya',
-    });
-  }
-  if (empty.length) {
-    findings.push({
-      key: 'empty',
-      figure: formatNumber(empty.length),
-      tone: 'danger',
-      label: 'Produk habis',
-      detail: empty.map((r) => r.name).join(', '),
-    });
-  }
-  if (low.length) {
-    findings.push({
-      key: 'low',
-      figure: formatNumber(low.length),
-      tone: 'accent',
-      label: 'Produk hampir habis',
-      detail: low
-        .slice(0, 3)
-        .map((r) => r.name)
-        .join(', '),
-    });
-  }
-
-  const ok =
-    findings.length === 0 || (change !== null && change > 0 && !empty.length && !low.length);
-  const ask = change !== null && change <= -10 ? ASK_WHY : ASK_RESTOCK;
+  const stockIssues: string[] = [];
+  if (empty) stockIssues.push(`${formatNumber(empty)} produk habis`);
+  if (low) stockIssues.push(`${formatNumber(low)} produk hampir habis`);
+  const ok = !down && stockIssues.length === 0;
+  const parts: string[] = [];
+  if (down)
+    parts.push(
+      `Omzet 7 hari turun ${formatNumber(Math.abs(change))}% dibanding minggu sebelumnya.`,
+    );
+  else if (change !== null && change >= 10)
+    parts.push(`Omzet 7 hari naik ${formatNumber(change)}% dibanding minggu sebelumnya.`);
+  if (stockIssues.length) parts.push(`Stok: ${joinId(stockIssues)}.`);
+  else parts.push('Semua stok aman.');
+  const sentence = parts.join(' ');
+  const ask = down ? ASK_WHY : ASK_RESTOCK;
 
   return (
     <section
       aria-labelledby="attention-title"
-      className="mb-6 grid overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-12"
+      className="mb-6 overflow-hidden rounded-2xl border border-border bg-surface"
     >
-      <div className="p-5 sm:p-6 lg:col-span-8">
-        <h2 id="attention-title" className="text-xl font-bold text-ink-900">
-          {ok ? 'Penjualan dan stok dalam kondisi baik' : 'Perlu perhatian minggu ini'}
-        </h2>
-        {findings.length > 0 && (
-          <dl className="mt-5 grid gap-y-5 sm:grid-cols-3 sm:divide-x sm:divide-border">
-            {findings.map((f, i) => (
-              <div
-                key={f.key}
-                className={`flex min-w-0 flex-col ${i > 0 ? 'sm:pl-5' : ''} sm:pr-5`}
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <h2 id="attention-title" className="text-lg font-semibold text-ink-900">
+            {!ready ? 'Minggu ini' : ok ? 'Kondisi minggu ini baik' : 'Perlu perhatian minggu ini'}
+          </h2>
+          {ready ? (
+            <p className="mt-1 text-sm text-ink-500">{sentence}</p>
+          ) : (
+            !failed && <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+          )}
+        </div>
+        {ready && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {count > 0 && (
+              <Link
+                to="/persetujuan"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors duration-[120ms] hover:bg-accent-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <dt className="order-2 mt-1 text-sm font-semibold text-ink-900">{f.label}</dt>
-                <dd className={`order-1 text-3xl font-bold tabular-nums ${FIGURE_TONE[f.tone]}`}>
-                  {f.figure}
-                </dd>
-                <dd className="order-3 mt-0.5 text-sm text-ink-500">{f.detail}</dd>
-              </div>
-            ))}
-          </dl>
+                <Hand size={16} className="text-accent-700" aria-hidden />
+                <span>Tinjau {formatNumber(count)} aksi</span>
+              </Link>
+            )}
+            {isOwner && !ok && (
+              <Link
+                to={`/agent?instruksi=${encodeURIComponent(ask)}`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-on-primary transition-colors duration-[120ms] hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              >
+                <Bot size={16} aria-hidden />
+                <span>
+                  Minta <Term>agent</Term> menangani
+                </span>
+              </Link>
+            )}
+          </div>
         )}
       </div>
 
-      <div className="flex flex-col justify-center gap-2 border-t border-border bg-well p-5 sm:p-6 lg:col-span-4 lg:border-t-0 lg:border-l">
-        <div className="flex flex-col gap-2">
-          {isOwner && !ok && (
-            <Link
-              to={`/agent?instruksi=${encodeURIComponent(ask)}`}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-on-primary transition-colors duration-[120ms] hover:bg-primary-700"
-            >
-              <Bot size={16} aria-hidden />
-              <span>
-                Minta <Term>agent</Term> menangani
-              </span>
-            </Link>
-          )}
-          {count > 0 && (
-            <Link
-              to="/persetujuan"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors duration-[120ms] hover:bg-accent-500/10"
-            >
-              <Hand size={16} className="text-accent-700" aria-hidden />
-              <span>Tinjau {formatNumber(count)} aksi menunggu persetujuan</span>
-            </Link>
-          )}
-          {!isOwner && !ok && count === 0 && (
-            <p className="text-sm text-ink-500">
-              Pemilik usaha dapat meminta <Term>agent</Term> menganalisis dan menyiapkan restok.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="border-t border-border p-5 sm:px-6 lg:col-span-12">
+      {children}
+
+      <div className="border-t border-border p-5 sm:px-6">
         <AskAgentCard />
       </div>
     </section>

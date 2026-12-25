@@ -6,15 +6,18 @@ import {
   Search,
   ArrowUpDown,
   PowerOff,
+  RotateCw,
 } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Input, Select } from '../components/ui/Field';
+import { RowMenu, type MenuItem } from '../components/ui/Menu';
 import { PageHeader } from '../components/ui/PageHeader';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/toast-context';
@@ -69,6 +72,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<Product | null | 'new'>(null);
   const [moving, setMoving] = useState<Product | null>(null);
   const [history, setHistory] = useState<Product | null>(null);
+  const [deactivating, setDeactivating] = useState<Product | null>(null);
 
   const refresh = () => {
     reload();
@@ -79,12 +83,6 @@ export default function ProductsPage() {
   async function toggleActive(p: Product) {
     try {
       if (p.is_active) {
-        if (
-          !window.confirm(
-            `Nonaktifkan "${p.name}"? Produk tidak bisa dijual lagi, tetapi riwayatnya tetap tersimpan.`,
-          )
-        )
-          return;
         await api(`/api/products/${p.id}`, { method: 'DELETE' });
         toast.show(`${p.name} dinonaktifkan.`);
       } else {
@@ -94,10 +92,49 @@ export default function ProductsPage() {
         });
         toast.show(`${p.name} diaktifkan kembali.`);
       }
+      setDeactivating(null);
       refresh();
     } catch (e) {
       toast.show((e as Error).message, 'error');
     }
+  }
+
+  /** Aksi yang jarang dipakai masuk menu "⋯"; yang berisiko dipisah garis di paling bawah. */
+  function rowActions(p: Product): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (p.is_active)
+      items.push({
+        key: 'move',
+        label: 'Catat mutasi stok',
+        icon: <ArrowUpDown size={16} />,
+        onSelect: () => setMoving(p),
+      });
+    items.push({
+      key: 'history',
+      label: 'Lihat riwayat stok',
+      icon: <History size={16} />,
+      onSelect: () => setHistory(p),
+    });
+    if (isOwner)
+      items.push(
+        p.is_active
+          ? {
+              key: 'off',
+              label: 'Nonaktifkan produk',
+              icon: <PowerOff size={16} />,
+              tone: 'danger',
+              separated: true,
+              onSelect: () => setDeactivating(p),
+            }
+          : {
+              key: 'on',
+              label: 'Aktifkan kembali',
+              icon: <RotateCw size={16} />,
+              separated: true,
+              onSelect: () => void toggleActive(p),
+            },
+      );
+    return items;
   }
 
   const rows = (data?.data ?? []).filter(
@@ -269,7 +306,7 @@ export default function ProductsPage() {
                         <span className="text-ink-500">Bahan baku</span>
                       ) : classification.loading ? (
                         <span
-                          className="inline-block h-6 w-20 animate-pulse rounded-full bg-border"
+                          className="inline-block h-6 w-20 animate-pulse rounded-full bg-border motion-reduce:animate-none"
                           aria-label="Memuat klasifikasi"
                         />
                       ) : (
@@ -288,48 +325,22 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-2 py-3">
                       <div className="flex justify-end">
-                        {p.is_active && (
+                        {isOwner && (
                           <button
                             type="button"
                             className={iconBtn}
-                            onClick={() => setMoving(p)}
-                            aria-label={`Mutasi stok ${p.name}`}
-                            title="Mutasi stok"
+                            onClick={() => setEditing(p)}
+                            aria-label={`Ubah ${p.name}`}
+                            title="Ubah produk"
                           >
-                            <ArrowUpDown size={18} aria-hidden />
+                            <Pencil size={18} aria-hidden />
                           </button>
                         )}
-                        <button
-                          type="button"
+                        <RowMenu
+                          label={`Aksi lain untuk ${p.name}`}
+                          items={rowActions(p)}
                           className={iconBtn}
-                          onClick={() => setHistory(p)}
-                          aria-label={`Riwayat stok ${p.name}`}
-                          title="Riwayat stok"
-                        >
-                          <History size={18} aria-hidden />
-                        </button>
-                        {isOwner && (
-                          <>
-                            <button
-                              type="button"
-                              className={iconBtn}
-                              onClick={() => setEditing(p)}
-                              aria-label={`Ubah ${p.name}`}
-                              title="Ubah produk"
-                            >
-                              <Pencil size={18} aria-hidden />
-                            </button>
-                            <button
-                              type="button"
-                              className={iconBtn}
-                              onClick={() => void toggleActive(p)}
-                              aria-label={`${p.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`}
-                              title={p.is_active ? 'Nonaktifkan' : 'Aktifkan kembali'}
-                            >
-                              <PowerOff size={18} aria-hidden />
-                            </button>
-                          </>
-                        )}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -355,6 +366,17 @@ export default function ProductsPage() {
         onSaved={refresh}
       />
       <MovementHistoryModal product={history} onClose={() => setHistory(null)} />
+      <ConfirmDialog
+        open={deactivating !== null}
+        title="Nonaktifkan produk?"
+        confirmLabel="Nonaktifkan produk"
+        onConfirm={() => (deactivating ? toggleActive(deactivating) : undefined)}
+        onClose={() => setDeactivating(null)}
+      >
+        <strong className="font-semibold text-ink-900">{deactivating?.name}</strong> tidak bisa
+        dijual lagi, tetapi riwayat stok dan penjualannya tetap tersimpan. Anda bisa mengaktifkannya
+        kembali kapan saja.
+      </ConfirmDialog>
     </>
   );
 }

@@ -1,11 +1,13 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 
 // Frontend berdiri sendiri (decoupled): hanya berkomunikasi dengan backend lewat REST (VITE_API_URL)
 // dan dengan Supabase untuk Auth + Realtime.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { port: 5173 },
   build: {
     rolldownOptions: {

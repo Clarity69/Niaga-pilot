@@ -533,3 +533,11 @@ export const CalendarRange = make(
 );
 export const Check = make('Check', <path d="M5 13l4 4L19 7" />);
 export const ChevronDown = make('ChevronDown', <path d="m6 9 6 6 6-6" />);
+export const Ellipsis = make(
+  'Ellipsis',
+  <>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </>,
+);

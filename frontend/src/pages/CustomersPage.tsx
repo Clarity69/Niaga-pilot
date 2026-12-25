@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Input, Select } from '../components/ui/Field';
@@ -35,16 +36,12 @@ export default function CustomersPage() {
   const [areaDays, setAreaDays] = useState(90);
   const areas = useApi<{ data: AreaSales[] }>(`/api/analytics/by-area?days=${areaDays}`);
 
+  const [removing, setRemoving] = useState<Customer | null>(null);
   async function remove(c: Customer) {
-    if (
-      !window.confirm(
-        `Hapus pelanggan "${c.name}"? Riwayat penjualannya tetap tersimpan tanpa nama pelanggan.`,
-      )
-    )
-      return;
     try {
       await api(`/api/customers/${c.id}`, { method: 'DELETE' });
       toast.show(`${c.name} dihapus.`);
+      setRemoving(null);
       reload();
     } catch (e) {
       toast.show((e as Error).message, 'error');
@@ -198,7 +195,7 @@ export default function CustomersPage() {
                             <button
                               type="button"
                               className={`${iconBtn} hover:text-danger-600`}
-                              onClick={() => void remove(c)}
+                              onClick={() => setRemoving(c)}
                               aria-label={`Hapus ${c.name}`}
                               title="Hapus"
                             >
@@ -222,6 +219,16 @@ export default function CustomersPage() {
         onClose={() => setEditing(null)}
         onSaved={reload}
       />
+      <ConfirmDialog
+        open={removing !== null}
+        title="Hapus pelanggan?"
+        confirmLabel="Hapus pelanggan"
+        onConfirm={() => (removing ? remove(removing) : undefined)}
+        onClose={() => setRemoving(null)}
+      >
+        <strong className="font-semibold text-ink-900">{removing?.name}</strong> akan dihapus dari
+        daftar pelanggan. Riwayat penjualannya tetap tersimpan, tanpa nama pelanggan.
+      </ConfirmDialog>
     </>
   );
 }
