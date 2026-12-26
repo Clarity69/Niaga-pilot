@@ -1,4 +1,4 @@
-"""Buat data kasir SINTETIS (usaha fiktif) berformat sama dengan data/hugo_pos.json.
+"""Buat data kasir SINTETIS (usaha fiktif) yang dibaca generate.py.
 
 Semua nama, harga, stok, dan transaksi dikarang; tidak diturunkan dari data usaha nyata.
 Deterministik untuk SEED yang sama.  Pemakaian: python make_synthetic.py

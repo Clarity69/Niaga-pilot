@@ -23,29 +23,27 @@ Menerapkan ke project baru: jalankan file berurutan di SQL Editor Supabase, atau
 
 ## Seed data demo (`seed/`)
 
-Data demo berbasis **data asli Hugo Rumah Arem Arem (Bontang)**, dipakai dengan izin pemilik usaha:
+Data demo **seluruhnya sintetis** untuk usaha fiktif **Warung Arem Bu Sari (Bontang)**:
 
-| Jenis                                | Isi                                                                                                                                                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Asli** (`seed/data/hugo_pos.json`) | Katalog 27 produk, harga jual, harga modal minuman, dan 155 transaksi kasir 1–14 Des 2026 (toko tutup hari Minggu). Diekstrak dari backup aplikasi kasir NEXPOS.                                  |
-| **Dilengkapi**                       | Kategori yang kosong, perbaikan ejaan nama produk (mis. _Coffe_ → _Coffee_), SKU yang hilang, harga modal arem-arem & camilan yang tercatat 0, satuan, stok minimum, 3 _supplier_, 150 pelanggan. |
-| **Sintetis**                         | Riwayat sebelum data asli (total 90 hari) dan hari-hari setelahnya, dibangkitkan dari keranjang belanja & jam ramai asli, plus skenario demo.                                                     |
+| Jenis                                    | Isi                                                                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Dasar** (`seed/data/sintetis_pos.json`) | 18 produk dan 233 transaksi 1–24 Des 2026 (toko tutup hari Minggu), dibuat oleh `seed/make_synthetic.py`. |
+| **Dilengkapi**                           | Satuan, stok minimum, 1 bahan baku, 4 _supplier_, 150 pelanggan.                                            |
+| **Tambahan**                             | Riwayat sebelum data dasar (total 90 hari) dan hari-hari setelahnya, plus skenario demo.                    |
 
-Transaksi asli digeser per **minggu utuh** agar selalu berada di 7–14 hari terakhir saat _seed_
-dijalankan (hari dalam seminggu tetap sama).
+Transaksi dasar digeser per **minggu utuh** agar selalu berada dekat hari _seed_ dijalankan
+(hari dalam seminggu tetap sama).
 
-Skenario demo: 2 arem-arem terlaris (Ayam Gurih, Tuna Pedas) kehabisan stok beberapa hari
-terakhir karena kiriman mitra terlambat, sehingga omzet 7 hari terakhir turun; minuman yang
-dulu laku kini jarang/tidak terjual (sesuai data asli).
+Skenario demo: 2 arem-arem terlaris (Ayam Suwir, Tongkol Balado) kehabisan stok beberapa hari
+terakhir karena kiriman mitra terlambat, sehingga omzet 7 hari terakhir turun; 2 minuman tidak
+terjual lebih dari 3 minggu.
 
-**Privasi:** data pribadi di backup (nama & PIN pengguna kasir, alamat, telepon, pesan struk)
-tidak diekstrak. Backup aslinya tidak pernah di-_commit_ (`*.nexpos/` ada di `.gitignore`).
-Pelanggan, kontak _supplier_, dan akun demo adalah fiktif (Faker `id_ID`).
+Semua nama usaha, orang, kontak, dan akun demo adalah fiktif (Faker `id_ID`).
 
 ```bash
 cd supabase/seed
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-python3 extract_nexpos.py ../../NEXPOS_backup_xxx.nexpos   # (sekali) perbarui data/hugo_pos.json
+python3 make_synthetic.py                # (opsional) buat ulang data/sintetis_pos.json
 .venv/bin/python generate.py --dry-run   # cek skenario tanpa menyentuh database
 .venv/bin/python generate.py             # reset + isi ulang data demo
 ```

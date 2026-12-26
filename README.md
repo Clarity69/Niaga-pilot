@@ -9,8 +9,8 @@ lewat _tool_, menyiapkan draf PO, promo, atau laporan, dan **berhenti meminta pe
 aksi penting dijalankan (_human-in-the-loop_).
 
 Dibuat untuk **Tech League 2026, cabang Software Development** (GDG on Campus IPB).
-Studi kasus: **Hugo Rumah Arem Arem**, Bontang, Kalimantan Timur. Datanya asli dan dipakai dengan izin
-pemilik usaha (lihat [Data demo](#data-demo)).
+Studi kasus: **Warung Arem Bu Sari**, usaha kuliner **fiktif** di Bontang, Kalimantan Timur. Seluruh
+data demo sintetis (lihat [Data demo](#data-demo)).
 
 ---
 
@@ -205,22 +205,19 @@ usaha demo. Menjalankan `generate.py` ulang akan mengembalikan data ke kondisi a
 
 ### Data demo
 
-| Sumber                                | Isi                                                                                                               |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Asli** (kasir Hugo Rumah Arem Arem) | Nama usaha, 27 produk beserta harga dan kategori, 186 transaksi sejak 1 Des 2026 (backup 19 Des). Dipakai **dengan izin pemilik** |
-| **Dilengkapi**                        | Harga pokok yang kosong, satuan, SKU, dan perbaikan ejaan nama produk                                             |
-| **Sintetis**                          | Riwayat 90 hari yang dibangkitkan dari pola keranjang dan jam ramai asli, serta skenario stok habis               |
-| **Fiktif**                            | Semua data pribadi: pelanggan, kontak _supplier_, dan akun demo (Faker `id_ID`)                                   |
+| Sumber       | Isi                                                                          |
+| ------------ | ---------------------------------------------------------------------------- |
+| **Dasar**    | 18 produk dan 233 transaksi 1–24 Des 2026, dibuat oleh `make_synthetic.py`   |
+| **Tambahan** | Riwayat 90 hari yang dibangkitkan dari data dasar, serta skenario stok habis |
+| **Fiktif**   | Nama usaha, pelanggan, kontak _supplier_, dan akun demo (Faker `id_ID`)      |
 
-Data pribadi dari cadangan kasir (nama pemilik, telepon, alamat, PIN, dan sebagainya) **tidak
-diambil**. Rinciannya ada di [`supabase/README.md`](supabase/README.md). Metrik model klasifikasi
-dihitung pada data latih sintetis dan dilaporkan apa adanya di `ML_REPORT.md`.
+Tidak ada data usaha atau data pribadi nyata. Rinciannya ada di
+[`supabase/README.md`](supabase/README.md). Metrik model klasifikasi dihitung pada data latih
+sintetis dan dilaporkan apa adanya di `ML_REPORT.md`.
 
 ## 8. Lisensi & _acknowledgments_
 
 - **Kode** dirilis dengan lisensi [MIT](LICENSE).
-- **Data usaha** Hugo Rumah Arem Arem (`supabase/seed/data/hugo_pos.json`) **tidak** termasuk
-  lisensi MIT. Data ini dipakai dengan izin pemilik khusus untuk demo kompetisi.
 - Peta: © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
 - Font: Plus Jakarta Sans (SIL OFL 1.1). Ikon: Lucide (ISC).
 - Semua _library_ pihak ketiga dan lisensinya tercantum di

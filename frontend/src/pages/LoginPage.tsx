@@ -133,7 +133,7 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-panel-muted">Demo: Hugo Rumah Arem Arem, Bontang.</p>
+        <p className="text-sm text-panel-muted">Demo: Warung Arem Bu Sari, Bontang (usaha fiktif).</p>
       </section>
 
       <div className="relative flex items-center justify-center p-4 sm:p-8">
@@ -233,8 +233,8 @@ export default function LoginPage() {
             </form>
           </div>
           <p className="mt-4 text-center text-xs leading-relaxed text-ink-500">
-            Katalog & transaksi berasal dari kasir Hugo Rumah Arem Arem (dengan izin), dilengkapi
-            data sintetis. Nama pelanggan, <Term>supplier</Term>, dan akun demo fiktif.
+            Seluruh data demo sintetis: usaha, katalog, transaksi, pelanggan, <Term>supplier</Term>,
+            dan akun.
           </p>
         </div>
       </div>
