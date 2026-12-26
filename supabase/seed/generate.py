@@ -1,20 +1,16 @@
 """
-Generator data demo NiagaPilot (AGENT.md §8) — berbasis data ASLI Hugo Rumah Arem Arem, Bontang.
+Generator data demo NiagaPilot (AGENT.md §8) — SELURUHNYA SINTETIS, usaha fiktif "Warung Arem Bu Sari".
 
 Sumber data:
-  * ASLI (data/hugo_pos.json, diekstrak dari backup aplikasi kasir NEXPOS lewat extract_nexpos.py):
-      katalog 27 produk, harga jual, harga modal minuman, dan 186 transaksi 1–19 Des 2026
-      (±3 minggu, toko tutup hari Minggu; transaksi hari berjalan diabaikan). Dipakai apa adanya, hanya digeser per minggu utuh
-      supaya tetap berakhir dalam 7 hari terakhir (hari dalam seminggu tidak berubah).
-  * DILENGKAPI (data kosong/kurang di kasir): kategori yang kosong, perbaikan ejaan nama, SKU yang
-      hilang, harga modal arem-arem & camilan (±55–63% harga jual), satuan, stok minimum, supplier,
-      dan pelanggan. Semua data pribadi (pelanggan, kontak supplier, akun demo) FIKTIF (Faker id_ID).
-  * SINTETIS: riwayat sebelum data asli (sampai 90 hari) dan hari-hari setelahnya, dibangkitkan dengan
-      mengambil ulang keranjang belanja asli (komposisi produk, jumlah, jam ramai) — plus SKENARIO DEMO:
+  * DASAR (data/sintetis_pos.json, dibuat make_synthetic.py): katalog 18 produk, harga, dan
+      transaksi dasar 1–24 Des 2026 (toko tutup hari Minggu). Dipakai apa adanya, hanya digeser
+      per minggu utuh supaya tetap berakhir dalam 7 hari terakhir.
+  * DILENGKAPI: satuan, stok minimum, supplier, dan pelanggan. Semua data pribadi FIKTIF (Faker id_ID).
+  * TAMBAHAN: riwayat sebelum data dasar (sampai 90 hari) dan hari-hari setelahnya, dibangkitkan
+      dengan mengambil ulang keranjang data dasar — plus SKENARIO DEMO:
       - 2 arem-arem terlaris kehabisan stok beberapa hari terakhir (kiriman mitra terlambat)
-      - minuman yang dulu laku kini tidak terjual >3 minggu (dari data asli: hampir tidak laku)
+      - 2 minuman tidak terjual >3 minggu
 
-Data pribadi dari backup (nama pemilik, telepon, alamat, PIN, WiFi) TIDAK pernah dipakai.
 Hasil deterministik untuk SEED yang sama, dengan tanggal relatif terhadap hari dijalankan.
 
 Pemakaian:
@@ -48,7 +44,7 @@ SEED = 2026
 DAYS = 90
 TZ = ZoneInfo("Asia/Makassar")  # Bontang = WITA (UTC+8)
 DEMO_BUSINESS_ID = "5a1d0000-0000-4000-8000-000000000001"
-REAL = json.loads((Path(__file__).with_name("data") / "hugo_pos.json").read_text())
+REAL = json.loads((Path(__file__).with_name("data") / "sintetis_pos.json").read_text())
 
 DEMO_OWNER = {
     "email": os.getenv("DEMO_OWNER_EMAIL", "demo.owner@example.com"),
@@ -84,10 +80,10 @@ def poisson(lam: float) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Master data: katalog asli + pelengkap
+# Master data: katalog dasar + pelengkap
 # ---------------------------------------------------------------------------
 
-# Supplier FIKTIF (backup kasir tidak menyimpan supplier)
+# Supplier FIKTIF
 SUPPLIERS = {
     "arem": ("Dapur Mitra Arem-Arem Bontang", True),
     "minuman": ("Grosir Bahan Minuman Bontang Baru", True),
@@ -95,40 +91,16 @@ SUPPLIERS = {
     "es": ("Depot Es Kristal Bontang", True),  # bahan baku: es batu (sintetis)
 }
 
-# Kategori kasir → kategori rapi; produk tanpa kategori diisi berdasarkan jenisnya
-CATEGORY_MAP = {"KopSus": "Kopi Susu", "coffe": "Kopi", "Non Coffe": "Non-Kopi", "Tea series": "Teh", "Arem": "Arem-arem"}
-CATEGORY_FIX = {"Arem Tuna Pedas": "Arem-arem", "Tahu Kribo": "Camilan & Paket", "Snack Box": "Camilan & Paket",
-                "Leci Tea": "Teh"}
-NAME_FIX = {"Coffe": "Coffee", "Caremel": "Caramel", "Seasalt": "Sea Salt"}
-SKU_FIX = {"Tahu Kribo": "C001", "Snack Box": "C002"}  # SKU kosong / tidak konsisten di kasir
-# Harga modal yang kosong (0) di kasir: perkiraan HPP makanan rumahan
-COST_FILL = {"Arem Mie": 4500, "Arem Tuna Pedas": 4800, "Arem Ayam Gurih": 4600, "Arem Hati Sapi": 6000,
-             "Arem Bukhari": 4800, "Arem Daging Kreni": 6900, "Tahu Kribo": 5800, "Snack Box": 24000, "Air Mineral": 3000}
+# Kategori kasir → kategori rapi
+CATEGORY_MAP = {"KopSus": "Kopi Susu", "coffe": "Kopi", "Non Coffe": "Non-Kopi", "Tea series": "Teh", "Arem": "Arem-arem",
+                "Camilan": "Camilan & Paket"}
 UNIT = {"Lainnya": "botol", "Arem-arem": "pcs", "Camilan & Paket": "porsi", "Kopi": "cup", "Kopi Susu": "cup", "Non-Kopi": "cup", "Teh": "cup"}
 SUPPLIER_OF = {"Lainnya": "minuman", "Arem-arem": "arem", "Camilan & Paket": "arem", "Kopi": "kopi", "Kopi Susu": "kopi", "Non-Kopi": "minuman",
                "Teh": "minuman"}
-# Nama & harga mengikuti menu resmi toko (papan menu Arem-Arem & Minuman, Des 2026).
-# Varian kopi susu di kasir dipertahankan sebagai produk terpisah dengan awalan "Kopsus".
-MENU_NAME = {
-    "Arem Hati Sapi": "Arem Hati Sapi Lombok Ijo",
-    "Arem Tuna Pedas": "Arem Tuna Pedas Kemangi",
-    "Butterscotch Sea Salt Caramel": "Butterscotch Sea Salt",
-    "Aren Coffee": "Kopsus Aren",
-    "Butterscotch Coffee": "Kopsus Butterscotch",
-    "Caramel Coffee": "Kopsus Caramel",
-    "Hazelnut Coffee": "Kopsus Hazelnut",
-    "Hugo Coffee": "Kopsus Hugo",
-    "Pandan Coffee": "Kopsus Pandan",
-    "Pistachio Coffee": "Kopsus Pistachio",
-    "Taro Latte": "Taro",
-    "Matcha Latte": "Matcha",
-    "Choco Latte": "Coklat",
-}
-MENU_PRICE = {"Arem Daging Kreni": 12000}  # kasir masih Rp11.000; transaksi lama tetap memakai harga lamanya
 CATEGORY_OVERRIDE = {"Air Mineral": "Lainnya"}
 # Bahan baku: dibeli & dipantau stoknya, tidak dijual. Pemakaian es ±0,3 kg per minuman + 1 kg/hari.
 ICE_KG_PER_DRINK = 0.3
-HEROES = ("Arem Ayam Gurih", "Arem Tuna Pedas")  # 2 terlaris di data asli → skenario stok habis
+HEROES = ("Arem Ayam Suwir", "Arem Tongkol Balado")  # 2 terlaris di data dasar → skenario stok habis
 
 # Pusat perkiraan kelurahan di Bontang (sintetis, cukup untuk peta demo) + bobot sebaran pelanggan.
 AREAS = [
@@ -161,7 +133,7 @@ class Product:
     unit: str
     supplier_key: str
     kind: str = "normal"  # hero | slow | normal | raw (bahan baku)
-    daily: float = 0.0  # rata-rata terjual per hari buka (data asli)
+    daily: float = 0.0  # rata-rata terjual per hari buka (data dasar)
     min_stock: int = 0
     reorder_qty: int = 0
     stock: int = 0
@@ -185,12 +157,6 @@ def at(day: date, hour: int, minute: int = 0) -> datetime:
     return datetime.combine(day, time(hour, minute), tzinfo=TZ)
 
 
-def clean_name(name: str) -> str:
-    for wrong, right in NAME_FIX.items():
-        name = name.replace(wrong, right)
-    return name
-
-
 def build_products() -> list[Product]:
     units = Counter()
     for s in REAL["sales"]:
@@ -199,22 +165,21 @@ def build_products() -> list[Product]:
     open_days = len({datetime.fromisoformat(s["at"]).astimezone(TZ).date() for s in REAL["sales"]})
     products = []
     for r in REAL["products"]:
-        cat = CATEGORY_OVERRIDE.get(r["name"]) or CATEGORY_FIX.get(r["name"]) or CATEGORY_MAP.get(r["category"] or "", "Non-Kopi")
-        name = clean_name(r["name"])
-        name = MENU_NAME.get(name, name)
+        name = r["name"]
+        cat = CATEGORY_OVERRIDE.get(name) or CATEGORY_MAP[r["category"]]
         p = Product(
             id=new_id(),
             pos_id=r["pos_id"],
-            sku=SKU_FIX.get(r["name"], r["sku"]),
+            sku=r["sku"],
             name=name,
             category=cat,
-            price=MENU_PRICE.get(name, r["price"]),
-            cost=r["cost"] or COST_FILL.get(r["name"], round(r["price"] * 0.6, -2)),
-            unit="botol" if r["name"] == "Air Mineral" else ("box" if r["name"] == "Snack Box" else UNIT[cat]),
-            supplier_key="minuman" if r["name"] == "Air Mineral" else SUPPLIER_OF[cat],
+            price=r["price"],
+            cost=r["cost"],
+            unit="botol" if name == "Air Mineral" else ("box" if name == "Paket Kotak Arisan" else UNIT[cat]),
+            supplier_key="minuman" if name == "Air Mineral" else SUPPLIER_OF[cat],
             daily=units[r["pos_id"]] / open_days,
         )
-        p.kind = "hero" if r["name"] in HEROES else "slow" if p.category in ("Kopi", "Kopi Susu", "Non-Kopi", "Teh") and units[r["pos_id"]] <= 1 else "normal"
+        p.kind = "hero" if name in HEROES else "slow" if p.category in ("Kopi", "Kopi Susu", "Non-Kopi", "Teh") and units[r["pos_id"]] <= 1 else "normal"
         if p.kind == "slow":
             p.min_stock, p.reorder_qty, p.stock = 5, 0, rng.randint(24, 36)
         else:
@@ -230,7 +195,7 @@ def build_products() -> list[Product]:
 
 
 # ---------------------------------------------------------------------------
-# Simulasi: riwayat sintetis + data asli + skenario demo
+# Simulasi: riwayat tambahan + data dasar + skenario demo
 # ---------------------------------------------------------------------------
 
 
@@ -254,7 +219,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
                              "lat": round(lat + rng.gauss(0, 0.0035), 6), "lng": round(lng + rng.gauss(0, 0.0035), 6)})
     cust_weights = [min(rng.paretovariate(1.5), 4.0) for _ in ds.customers]
 
-    # --- Data asli: geser per minggu utuh agar berakhir dalam 7 hari terakhir (≤ kemarin)
+    # --- Data dasar: geser per minggu utuh agar berakhir dalam 7 hari terakhir (≤ kemarin)
     # Transaksi hari berjalan belum lengkap (backup bisa diambil siang hari) → diabaikan
     real_sales = [s for s in REAL["sales"] if datetime.fromisoformat(s["at"]).astimezone(TZ).date() < today]
     real_dt = [datetime.fromisoformat(s["at"]).astimezone(TZ) for s in real_sales]
@@ -271,15 +236,15 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
         for _ts, s in rows:
             for i in s["items"]:
                 real_demand[d][i["pos_product_id"]] += i["qty"]
-    # Keranjang & jam belanja asli untuk membangkitkan hari sintetis
+    # Keranjang & jam belanja data dasar untuk membangkitkan hari sintetis
     baskets = list(real_sales)
     clock = [(ts.hour, ts.minute) for ts in real_dt]
     drinks = [p for p in ds.products if p.unit == "cup"]
     by_id = {p.id: p for p in ds.products}
 
-    # Skenario: kiriman arem-arem terlaris berhenti 4 hari sebelum data asli berakhir
+    # Skenario: kiriman arem-arem terlaris berhenti 4 hari sebelum data dasar berakhir
     hero_cutoff = real_end - timedelta(days=4)
-    hero_end_target = {"Arem Ayam Gurih": 0, "Arem Tuna Pedas Kemangi": 4}  # sisa stok saat data asli berakhir
+    hero_end_target = {"Arem Ayam Suwir": 0, "Arem Tongkol Balado": 4}  # sisa stok saat data dasar berakhir
     slow_cutoff = today - timedelta(days=24)
     pending_restock: dict[str, tuple[date, int]] = {}
     sup_name = {k: v[0] for k, v in SUPPLIERS.items()}
@@ -290,7 +255,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
 
     def record_sale(ts: datetime, items: list[tuple[Product, int, int]], cashier: str | None) -> None:
         sale_id = new_id()
-        snack = any(p.name == "Snack Box" for p, _q, _pr in items)
+        snack = any(p.name == "Paket Kotak Arisan" for p, _q, _pr in items)
         channel = "whatsapp" if snack else rng.choices(["offline", "whatsapp", "online"], weights=[85, 10, 5])[0]
         customer = None
         if channel != "offline" or rng.random() < 0.4:
@@ -313,7 +278,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
             if p.kind == "hero" and day >= hero_cutoff:
                 pending_restock.pop(p.id, None)  # skenario: kiriman mitra terlambat
                 if day == hero_cutoff:
-                    # Kiriman terakhir: cukup untuk penjualan asli sampai data asli berakhir, lalu habis
+                    # Kiriman terakhir: cukup untuk penjualan sampai data dasar berakhir, lalu habis
                     need = sum(real_demand.get(real_start + timedelta(days=k), Counter())[p.pos_id]
                                for k in range((hero_cutoff - real_start).days, (real_end - real_start).days + 1))
                     qty = need + hero_end_target[p.name] - p.stock
@@ -327,7 +292,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
             if arrival and arrival[0] <= day:
                 restock(p, arrival[1], day)
                 del pending_restock[p.id]
-            # Hari dengan data asli: pastikan stok cukup untuk transaksi yang sungguh terjadi
+            # Hari dengan data dasar: pastikan stok cukup untuk transaksi yang sungguh terjadi
             if is_real and p.kind != "slow":
                 need = real_demand.get(day, Counter())[p.pos_id]
                 if need > p.stock:
@@ -343,7 +308,7 @@ def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
                     p.last_sold = day
                     sold_today[p.id] += q
                 record_sale(ts, items, s["cashier"])
-        elif day.weekday() != 6:  # toko tutup hari Minggu (pola data asli)
+        elif day.weekday() != 6:  # toko tutup hari Minggu (pola data dasar)
             trend = 0.7 + 0.3 * d / DAYS
             busy = 1.25 if day.weekday() in (4, 5) else 1.0
             for _ in range(poisson(11 * trend * busy)):
@@ -466,7 +431,7 @@ def summarize(ds: Dataset) -> None:
     rp = lambda v: f"Rp{v:,.0f}".replace(",", ".")
     print(f"Bisnis       : {ds.business['name']} ({ds.business['city']})")
     if ds.real_days:
-        print(f"Data asli    : {ds.real_days[0]:%d %b} – {ds.real_days[1]:%d %b} ({ds.real_count} transaksi kasir)")
+        print(f"Data dasar   : {ds.real_days[0]:%d %b} – {ds.real_days[1]:%d %b} ({ds.real_count} transaksi)")
     print(f"Jumlah       : {len(ds.products)} produk, {len(ds.suppliers)} supplier, {len(ds.customers)} pelanggan,"
           f" {len(ds.sales)} transaksi, {len(ds.sale_items)} item, {len(ds.movements)} mutasi stok")
     change = (rev["ini"] - rev["lalu"]) / rev["lalu"] * 100 if rev["lalu"] else 0
