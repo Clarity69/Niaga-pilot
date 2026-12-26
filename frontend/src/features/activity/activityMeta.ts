@@ -9,6 +9,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'action.executed': 'Aksi dijalankan',
   'action.failed': 'Aksi gagal dijalankan',
   'po.draft_created': 'Membuat draf PO',
+  'po.received': 'Menerima barang PO',
   'promo.draft_created': 'Membuat draf promo',
   'report.generated': 'Membuat laporan',
   'sale.create': 'Mencatat penjualan',

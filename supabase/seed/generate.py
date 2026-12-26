@@ -470,7 +470,7 @@ def load_env() -> tuple[str, str]:
     return url.rstrip("/"), key
 
 
-def push(ds_factory) -> None:
+def connect():
     import httpx
 
     url, key = load_env()
@@ -479,8 +479,33 @@ def push(ds_factory) -> None:
     headers = {"apikey": key, "Content-Type": "application/json"}
     if key.startswith("eyJ"):
         headers["Authorization"] = f"Bearer {key}"
-    client = httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(60, connect=15),
-                          transport=httpx.HTTPTransport(retries=3))
+    return httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(60, connect=15),
+                        transport=httpx.HTTPTransport(retries=3))
+
+
+ACTIVE_WINDOW = timedelta(minutes=30)
+
+
+def has_recent_activity(client, now: datetime) -> bool:
+    """Ada juri yang sedang memakai demo? (run berjalan/menunggu persetujuan, diperbarui ≤ 30 menit)."""
+    res = client.get("/rest/v1/agent_runs", params={
+        "select": "id", "limit": "1", "business_id": f"eq.{DEMO_BUSINESS_ID}",
+        "status": "in.(planning,running,awaiting_approval)",
+        "updated_at": f"gte.{(now - ACTIVE_WINDOW).isoformat()}",
+    })
+    # Gagal memeriksa → berhenti, jangan menebak bahwa demo sedang tidak dipakai
+    if res.status_code >= 400:
+        sys.exit(f"Gagal memeriksa aktivitas demo: {res.status_code} {res.text}")
+    return bool(res.json())
+
+
+def push(ds_factory, client=None, skip_if_active: bool = False, now: datetime | None = None) -> None:
+    import httpx
+
+    client = client or connect()
+    if skip_if_active and has_recent_activity(client, now or datetime.now(TZ)):
+        print("Reset dilewati: demo sedang dipakai (ada run dalam 30 menit terakhir).")
+        return
 
     def check(res: httpx.Response, what: str) -> httpx.Response:
         if res.status_code >= 400:
@@ -558,11 +583,13 @@ def push(ds_factory) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate & push data sintetis NiagaPilot")
     parser.add_argument("--dry-run", action="store_true", help="simulasi saja, tanpa koneksi database")
+    parser.add_argument("--skip-if-active", action="store_true",
+                        help="lewati reset bila demo sedang dipakai (untuk reset terjadwal)")
     args = parser.parse_args()
     if args.dry_run:
         summarize(simulate(None, None))
     else:
-        push(simulate)
+        push(simulate, skip_if_active=args.skip_if_active)
 
 
 if __name__ == "__main__":

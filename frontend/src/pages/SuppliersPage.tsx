@@ -4,13 +4,16 @@ import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton, TableSkeleton } from '../components/ui/Skeleton';
 import { Term } from '../components/ui/Term';
+import { useToast } from '../components/ui/toast-context';
 import { SupplierFormModal } from '../features/suppliers/SupplierFormModal';
 import { useApi } from '../hooks/useApi';
+import { api } from '../lib/api';
 import { formatDate, formatNumber, formatRupiah } from '../lib/format';
 import { PO_STATUS } from '../lib/labels';
 import type { PurchaseOrder, Supplier } from '../lib/types';
@@ -20,6 +23,20 @@ export default function SuppliersPage() {
   const suppliers = useApi<{ data: Supplier[] }>('/api/suppliers');
   const pos = useApi<{ data: PurchaseOrder[] }>('/api/purchase-orders');
   const [editing, setEditing] = useState<Supplier | null | 'new'>(null);
+  const [receiving, setReceiving] = useState<PurchaseOrder | null>(null);
+  const toast = useToast();
+
+  const receive = async () => {
+    if (!receiving) return;
+    try {
+      await api(`/api/purchase-orders/${receiving.id}/receive`, { method: 'POST' });
+      toast.show('Barang diterima. Stok sudah bertambah.', 'success');
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : 'Gagal menerima barang.', 'error');
+    }
+    setReceiving(null);
+    pos.reload();
+  };
 
   return (
     <>
@@ -137,6 +154,9 @@ export default function SuppliersPage() {
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Item</th>
                   <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3">
+                    <span className="sr-only">Tindakan</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -153,6 +173,13 @@ export default function SuppliersPage() {
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">
                       {formatRupiah(Number(po.total))}
                     </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {po.status === 'sent' && (
+                        <Button variant="outline" onClick={() => setReceiving(po)}>
+                          Terima barang
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -160,6 +187,17 @@ export default function SuppliersPage() {
           </div>
         )}
       </Card>
+      <ConfirmDialog
+        open={receiving !== null}
+        title="Terima barang"
+        confirmLabel="Terima barang"
+        onConfirm={receive}
+        onClose={() => setReceiving(null)}
+      >
+        Barang dari {receiving?.supplier?.name ?? 'pemasok'} senilai{' '}
+        {formatRupiah(Number(receiving?.total ?? 0))} akan ditambahkan ke stok. Pastikan barangnya
+        sudah sampai; penerimaan tidak bisa dibatalkan.
+      </ConfirmDialog>
       <SupplierFormModal
         open={editing !== null}
         supplier={editing === 'new' ? null : editing}

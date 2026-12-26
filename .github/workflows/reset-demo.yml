@@ -1,0 +1,34 @@
+# Mengembalikan data demo ke skenario awal (usaha demo saja).
+# Butuh GitHub Secrets: SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.
+# Jadwal hanya berjalan bila berkas ini ada di branch utama (main).
+name: Reset data demo
+
+on:
+  schedule:
+    - cron: '17 */6 * * *' # tiap 6 jam; menit ke-17 menghindari antrean padat di awal jam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-demo
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: supabase/seed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python generate.py --skip-if-active
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
