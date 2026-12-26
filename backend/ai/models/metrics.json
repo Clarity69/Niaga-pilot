@@ -1,7 +1,7 @@
 {
-  "model_version": "product-classifier-randomforest-20261218",
+  "model_version": "product-classifier-randomforest-20261226",
   "best_model": "RandomForest",
-  "trained_at": "2026-12-18 13:15 UTC",
+  "trained_at": "2026-12-26 04:32 UTC",
   "sklearn_version": "1.10.0",
   "dataset": {
     "n_catalogs": 300,
@@ -154,163 +154,109 @@
       "name": "Air Mineral",
       "rule": "stabil",
       "model": "stabil",
-      "confidence": 0.77
+      "confidence": 0.87
     },
     {
-      "name": "Americano",
+      "name": "Arem Abon Sapi",
       "rule": "stabil",
       "model": "stabil",
-      "confidence": 0.79
+      "confidence": 0.91
     },
     {
-      "name": "Arem Ayam Gurih",
+      "name": "Arem Ayam Suwir",
       "rule": "berisiko_habis",
       "model": "berisiko_habis",
       "confidence": 0.96
     },
     {
-      "name": "Arem Bukhari",
-      "rule": "berisiko_habis",
-      "model": "berisiko_habis",
-      "confidence": 0.95
-    },
-    {
-      "name": "Arem Daging Kreni",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.95
-    },
-    {
-      "name": "Arem Hati Sapi",
-      "rule": "laris",
-      "model": "laris",
-      "confidence": 0.69
-    },
-    {
-      "name": "Arem Mie",
-      "rule": "laris",
-      "model": "laris",
+      "name": "Arem Sayur Wortel",
+      "rule": "stabil",
+      "model": "stabil",
       "confidence": 0.89
     },
     {
-      "name": "Arem Tuna Pedas",
+      "name": "Arem Tempe Orek",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.77
+    },
+    {
+      "name": "Arem Tongkol Balado",
       "rule": "berisiko_habis",
       "model": "berisiko_habis",
-      "confidence": 0.95
-    },
-    {
-      "name": "Aren Coffee",
-      "rule": "lambat",
-      "model": "lambat",
       "confidence": 0.96
     },
     {
-      "name": "Butterscotch Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Butterscotch Sea Salt Caramel",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.97
-    },
-    {
-      "name": "Caramel Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.97
-    },
-    {
-      "name": "Choco Latte",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Hazelnut Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.98
-    },
-    {
-      "name": "Hugo Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Hugo Latte",
+      "name": "Es Coklat",
       "rule": "stabil",
       "model": "stabil",
-      "confidence": 0.76
+      "confidence": 0.73
     },
     {
-      "name": "Jasmine Tea",
+      "name": "Kopi Hitam",
       "rule": "stabil",
       "model": "stabil",
-      "confidence": 0.74
+      "confidence": 0.8
     },
     {
-      "name": "Leci Tea",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.98
-    },
-    {
-      "name": "Lemon Tea",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Matcha Latte",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Pandan Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.95
-    },
-    {
-      "name": "Pistachio Coffee",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.98
-    },
-    {
-      "name": "Red Velvet",
-      "rule": "lambat",
-      "model": "lambat",
-      "confidence": 0.96
-    },
-    {
-      "name": "Snack Box",
-      "rule": "stabil",
-      "model": "stabil",
-      "confidence": 0.76
-    },
-    {
-      "name": "Tahu Kribo",
+      "name": "Kopi Susu Aren",
       "rule": "stabil",
       "model": "stabil",
       "confidence": 0.92
     },
     {
-      "name": "Taro Latte",
+      "name": "Kopi Susu Pandan",
       "rule": "lambat",
       "model": "lambat",
-      "confidence": 0.93
+      "confidence": 0.98
     },
     {
-      "name": "Thai Tea",
+      "name": "Matcha Susu",
       "rule": "lambat",
       "model": "lambat",
-      "confidence": 0.95
+      "confidence": 0.98
+    },
+    {
+      "name": "Paket Kotak Arisan",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.97
+    },
+    {
+      "name": "Pastel Ayam",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.9
+    },
+    {
+      "name": "Risoles Mayo",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.91
+    },
+    {
+      "name": "Tahu Bakso",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.84
+    },
+    {
+      "name": "Teh Leci",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.82
+    },
+    {
+      "name": "Teh Lemon",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.83
+    },
+    {
+      "name": "Teh Manis",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.63
     }
   ]
 }
