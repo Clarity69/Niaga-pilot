@@ -1,5 +1,6 @@
-import { CheckCircle2, Hand, Loader2, Timer, TriangleAlert } from '../../components/icons';
+import { CheckCircle2, Hand, Timer, TriangleAlert } from '../../components/icons';
 import { useEffect, useState } from 'react';
+import { AgentThinking } from '@/components/application/agent-thinking/agent-thinking';
 import { formatNumber } from '../../lib/format';
 import type { AgentRunDetail } from '../../lib/types';
 import { progressOf } from './planStatus';
@@ -57,19 +58,19 @@ export function RunProgress({ run }: { run: AgentRunDetail }) {
         ? TriangleAlert
         : run.status === 'awaiting_approval'
           ? Hand
-          : Loader2;
+          : Timer;
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-4" aria-live="polite">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="flex items-center gap-2 font-medium text-ink-900">
-          <Icon
-            size={16}
-            className={active ? 'animate-spin text-primary-600' : 'text-ink-500'}
-            aria-hidden
-          />
-          {activity(run)}
-        </p>
+        {active && run.status !== 'awaiting_approval' ? (
+          <AgentThinking variant="wave" tone="primary" label={activity(run)} showTimer={false} />
+        ) : (
+          <p className="flex items-center gap-2 font-medium text-ink-900">
+            <Icon size={16} className="text-ink-500" aria-hidden />
+            {activity(run)}
+          </p>
+        )}
         <p className="flex items-center gap-3 text-xs tabular-nums text-ink-500">
           {total > 0 && (
             <span>

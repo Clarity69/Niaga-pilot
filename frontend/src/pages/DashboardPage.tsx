@@ -97,6 +97,7 @@ export default function DashboardPage() {
             value={s && formatRupiah(Number(s.revenue))}
             current={s && Number(s.revenue)}
             previous={s && Number(s.revenue_prev)}
+            series={week.data?.data.map((d) => Number(d.revenue))}
           />
           <KpiCard
             icon={Receipt}
@@ -105,6 +106,7 @@ export default function DashboardPage() {
             value={s && formatNumber(s.transactions)}
             current={s?.transactions}
             previous={s?.transactions_prev}
+            series={week.data?.data.map((d) => Number(d.transactions))}
           />
           <KpiCard
             icon={Package}
@@ -136,7 +138,7 @@ export default function DashboardPage() {
         <ChartCard
           className="xl:col-span-5"
           title="Omzet per hari"
-          subtitle="7 hari terakhir. Pilih batang untuk melihat nilainya."
+          subtitle="7 hari terakhir. Arahkan ke batang untuk melihat nilainya."
           height="h-64"
           loading={week.loading && !week.data}
           error={week.error}

@@ -129,7 +129,7 @@ export function ToolLog({ run }: { run: AgentRunDetail }) {
   const items = entries(run.steps);
   return (
     <section aria-labelledby="log-title">
-      <h2 id="log-title" className="mb-3 font-semibold text-ink-900">
+      <h2 id="log-title" className="sr-only">
         Riwayat langkah
       </h2>
       {items.length === 0 ? (

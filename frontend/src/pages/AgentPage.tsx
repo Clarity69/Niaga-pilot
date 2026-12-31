@@ -1,6 +1,16 @@
 import { Bot, History, Lock, Send } from '../components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
+import { ComposerLoader } from '@/components/application/composer-loader/composer-loader';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuth } from '../auth/useAuth';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -24,6 +34,9 @@ import { SUGGESTED_INSTRUCTIONS } from '../lib/agentSuggestions';
 import { api } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import type { AgentRunDetail, AgentRunListItem } from '../lib/types';
+
+// ComposerLoader menghitung gradasi dari hex, jadi tidak bisa memakai token OKLCH.
+const LOADER_COLORS: [string, string, string, string] = ['#2b8f86', '#35a89c', '#e9a23b', '#2b8f86'];
 
 /**
  * Agent Workspace (DESIGN.md §5): kiri = instruksi, ringkasan & kartu persetujuan;
@@ -107,7 +120,14 @@ export default function AgentPage() {
         }
       />
 
-      <Card className="mb-6 p-5">
+      {/* Cahaya mengitari kotak instruksi selama agent bekerja (BoardUI). */}
+      <ComposerLoader
+        active={submitting || busy}
+        radius={16}
+        colors={LOADER_COLORS}
+        className="mb-6"
+      >
+        <div className="rounded-2xl border border-border p-5">
         <form onSubmit={submit}>
           <label
             htmlFor="instruction"
@@ -186,7 +206,8 @@ export default function AgentPage() {
             </div>
           </div>
         </form>
-      </Card>
+        </div>
+      </ComposerLoader>
 
       {history.error && (
         <div className="mb-6">
@@ -245,12 +266,24 @@ export default function AgentPage() {
 
           {/* Kanan: rencana dan riwayat langkah (di ponsel tampil setelah hasil) */}
           <div className="min-w-0 xl:col-span-5">
-            <Card className="flex flex-col gap-6 p-5 xl:sticky xl:top-6">
+            <Card className="p-5 xl:sticky xl:top-6">
               {run ? (
-                <>
-                  <PlanPanel run={run} />
-                  <ToolLog run={run} />
-                </>
+                <Tabs defaultValue="plan" className="gap-4">
+                  <TabsList className="w-full group-data-[orientation=horizontal]/tabs:h-12">
+                    <TabsTrigger value="plan" className="min-h-10">
+                      Rencana
+                    </TabsTrigger>
+                    <TabsTrigger value="log" className="min-h-10">
+                      Riwayat langkah
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="plan">
+                    <PlanPanel run={run} />
+                  </TabsContent>
+                  <TabsContent value="log">
+                    <ToolLog run={run} />
+                  </TabsContent>
+                </Tabs>
               ) : (
                 <Skeleton className="h-40 w-full" />
               )}
@@ -267,28 +300,28 @@ export default function AgentPage() {
           >
             <History size={18} className="text-ink-500" aria-hidden /> Riwayat instruksi
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-            <table className="w-full text-sm">
-              <thead className="text-left text-sm text-ink-500">
-                <tr className="border-b border-border">
-                  <th scope="col" className="w-full px-4 py-2 font-medium">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="w-full px-4 text-ink-500">
                     Instruksi
-                  </th>
-                  <th
+                  </TableHead>
+                  <TableHead
                     scope="col"
-                    className="hidden px-4 py-2 font-medium whitespace-nowrap sm:table-cell"
+                    className="hidden px-4 text-ink-500 sm:table-cell"
                   >
                     Waktu
-                  </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                  </TableHead>
+                  <TableHead scope="col" className="px-4 text-right text-ink-500">
                     Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {history.data.data.map((r) => (
-                  <tr key={r.id} className={r.id === runId ? 'bg-primary-50' : 'hover:bg-canvas'}>
-                    <td className="w-full max-w-0 px-4 py-1">
+                  <TableRow key={r.id} className={r.id === runId ? 'bg-primary-50 hover:bg-primary-50' : ''}>
+                    <TableCell className="w-full max-w-0 px-4 py-1">
                       <button
                         type="button"
                         onClick={() => setParams({ run: r.id })}
@@ -300,17 +333,17 @@ export default function AgentPage() {
                           {formatDateTime(r.created_at)}
                         </span>
                       </button>
-                    </td>
-                    <td className="hidden px-4 py-1 whitespace-nowrap text-ink-500 tabular-nums sm:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden px-4 py-1 whitespace-nowrap text-ink-500 tabular-nums sm:table-cell">
                       {formatDateTime(r.created_at)}
-                    </td>
-                    <td className="px-4 py-1 text-right whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-4 py-1 text-right whitespace-nowrap">
                       <Badge tone={RUN_STATUS[r.status].tone}>{RUN_STATUS[r.status].text}</Badge>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
       )}

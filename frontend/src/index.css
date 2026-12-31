@@ -6,6 +6,18 @@
 /* Hallmark · retitled headings that held one italic foreign word (38i, user chose Indonesian heads; foreign terms in body text stay italic per the guidebook) */
 @import 'tailwindcss';
 
+/* Varian dark: (shadcn) mengikuti tombol mode aplikasi, bukan hanya preferensi sistem. */
+@custom-variant dark {
+  &:where([data-mode='dark'], [data-mode='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-mode]), :root:not([data-mode]) *) {
+      @slot;
+    }
+  }
+}
+
 /*
  * Token visual dari docs/DESIGN.md §2, dicampur ulang dalam OKLCH (Hallmark).
  * Netral dirona ke arah teal brand (hue 190) agar tidak memakai abu-abu bawaan Tailwind.
@@ -52,6 +64,20 @@
   --color-foreground: var(--color-ink-900);
   --color-muted: var(--color-well);
   --color-muted-foreground: var(--color-ink-500);
+
+  --color-input: var(--color-border);
+  --color-ring: var(--color-focus);
+
+  /* Alias nama BoardUI (dipakai AgentThinking dan ComposerLoader) */
+  --color-text-primary: var(--color-ink-900);
+  --color-text-secondary: var(--color-ink-500);
+  --color-text-tertiary: var(--color-ink-500);
+  --color-background-primary-default: var(--color-surface);
+  --text-body-medium: 0.875rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--font-weight: 500;
+  --text-caption-1-regular: 0.75rem;
+  --text-caption-1-regular--line-height: 1rem;
 
   /* Warna grafik Recharts, berurutan */
   --color-chart-1: oklch(51.1% 0.086 186.4);
@@ -222,5 +248,47 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Gerak komponen BoardUI (agent-thinking, composer-loader) */
+@keyframes ai-chat-text-shimmer {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: -100% center;
+  }
+}
+.bui-agent-thinking-label {
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--bui-agent-thinking-tone) 55%, transparent) 30%,
+    var(--bui-agent-thinking-tone) 50%,
+    color-mix(in oklab, var(--bui-agent-thinking-tone) 55%, transparent) 70%
+  );
+  background-position: 200% center;
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: ai-chat-text-shimmer 2.6s linear infinite;
+}
+@keyframes bui-composer-loader-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bui-agent-thinking-label {
+    color: var(--bui-agent-thinking-tone);
+    background-image: none;
+    animation: none;
+  }
+  .bui-composer-loader-rect {
+    animation: none !important;
   }
 }
