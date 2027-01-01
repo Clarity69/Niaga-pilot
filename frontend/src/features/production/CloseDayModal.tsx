@@ -74,6 +74,7 @@ export function CloseDayModal({
     <Modal
       open
       size="lg"
+      form
       onClose={onClose}
       title={`Tutup hari, ${formatFullDay(date)}`}
       footer={
@@ -90,7 +91,8 @@ export function CloseDayModal({
       <div className="flex flex-col gap-4">
         <p className="text-sm text-ink-700">
           Hitung yang ada di etalase. <strong>Masih bagus</strong> = bisa dijual besok.{' '}
-          <strong>Dibuang</strong> = tidak layak jual. Isi 0 bila habis.
+          <strong>Dibuang</strong> = tidak layak jual. Isi 0 bila habis. Selisih dengan catatan
+          tampil setelah diisi.
         </p>
         {openOrders > 0 && (
           <Notice tone="warning">
@@ -121,13 +123,14 @@ export function CloseDayModal({
                 <tr key={p.id}>
                   <td className="py-2 pr-2">
                     <span className="block font-medium text-ink-900">{p.name}</span>
-                    <span className="block text-xs text-ink-500 tabular-nums">
-                      menurut catatan {formatNumber(p.stock)}
-                    </span>
-                    {filled && diff !== 0 && (
-                      <span className="block text-xs font-semibold text-accent-700 tabular-nums">
-                        selisih {diff > 0 ? '+' : '−'}
-                        {formatNumber(Math.abs(diff))}
+                    {/* Angka catatan baru tampil setelah diisi, supaya yang ditulis hasil hitungan, bukan salinan */}
+                    {filled && (
+                      <span
+                        className={`block text-xs tabular-nums ${diff ? 'font-semibold text-accent-700' : 'text-ink-500'}`}
+                      >
+                        {diff
+                          ? `catatan ${formatNumber(p.stock)}, selisih ${diff > 0 ? '+' : '−'}${formatNumber(Math.abs(diff))}`
+                          : 'cocok dengan catatan'}
                       </span>
                     )}
                   </td>

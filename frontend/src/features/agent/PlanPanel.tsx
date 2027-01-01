@@ -143,7 +143,7 @@ export function PlanPanel({ run }: { run: AgentRunDetail }) {
             aria-hidden
             className={allDone ? 'text-success-600' : 'text-ink-500'}
           />
-          <span className="min-w-0 flex-1">Rencana</span>
+          <span className="min-w-0 flex-1">Langkah kerja</span>
           {plan.length > 0 && (
             <span
               className={`shrink-0 text-sm font-semibold tabular-nums ${

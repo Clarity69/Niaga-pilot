@@ -1,5 +1,5 @@
 import { Bot, History, User } from '../components/icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -8,6 +8,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
+import { TabBar } from '../components/ui/TabBar';
 import { Term } from '../components/ui/Term';
 import { useToast } from '../components/ui/toast-context';
 import { ACTION_LABEL, describe } from '../features/activity/activityMeta';
@@ -51,9 +52,9 @@ export default function ActivityLogPage() {
     }
   }
 
-  const tabs: { key: Actor; label: string }[] = [
+  const tabs: { key: Actor; label: ReactNode }[] = [
     { key: 'all', label: 'Semua' },
-    { key: 'agent', label: 'Agent' },
+    { key: 'agent', label: <Term>Agent</Term> },
     { key: 'user', label: 'Pengguna' },
   ];
 
@@ -73,26 +74,7 @@ export default function ActivityLogPage() {
         }
       />
 
-      <div
-        role="tablist"
-        aria-label="Filter pelaku"
-        className="mb-6 inline-flex rounded-xl border border-border bg-surface p-1"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            type="button"
-            aria-selected={actor === t.key}
-            onClick={() => setActor(t.key)}
-            className={`min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${
-              actor === t.key ? 'bg-primary-600 text-on-primary' : 'text-ink-500 hover:text-ink-900'
-            }`}
-          >
-            {t.key === 'agent' ? <Term>{t.label}</Term> : t.label}
-          </button>
-        ))}
-      </div>
+      <TabBar label="Filter pelaku" value={actor} onChange={setActor} tabs={tabs} />
 
       {first.error && <ErrorBanner message={first.error} onRetry={first.reload} />}
       {first.loading && !first.data && <Skeleton className="h-72 w-full" />}
@@ -145,8 +127,8 @@ export default function ActivityLogPage() {
                           className="text-primary-600 hover:underline"
                         >
                           {agent && r.run_instruction
-                            ? `Run: “${r.run_instruction}”`
-                            : 'Lihat run agent'}
+                            ? `Instruksi: “${r.run_instruction}”`
+                            : 'Lihat hasil agent'}
                         </Link>
                       )}
                     </p>

@@ -6,6 +6,7 @@ import { HttpError } from './http.js';
  * - P0001: error bisnis dari fungsi SQL kita (pesan sudah Bahasa Indonesia)
  * - 23505: data duplikat (mis. SKU sama)
  * - 23503: masih dipakai data lain (foreign key)
+ * - 23514/22003: angka melanggar batas kolom
  * - PGRST116: data tidak ditemukan pada .single()
  */
 export function dbError(
@@ -22,6 +23,9 @@ export function dbError(
         409,
         'Data ini masih dipakai oleh data lain sehingga tidak bisa dihapus.',
       );
+    case '23514':
+    case '22003':
+      return new HttpError(400, 'Ada angka yang di luar batas wajar. Periksa lagi isiannya.');
     case 'PGRST116':
       return new HttpError(404, notFound);
     default:

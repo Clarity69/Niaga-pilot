@@ -95,6 +95,8 @@ export default function CashierPage() {
       reset();
       setOpen(false);
       refresh();
+      // Kembalian tampil di atas halaman; kasir yang sudah menggulir ke bawah tetap harus melihatnya
+      window.scrollTo({ top: 0 });
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
       // Tidak ada jawaban atau server bermasalah: order bisa saja sudah tersimpan.
@@ -120,7 +122,10 @@ export default function CashierPage() {
       error={error}
       patch={patch}
       setQty={setQty}
-      onReset={reset}
+      onReset={() => {
+        reset();
+        setError(null);
+      }}
       onSave={() => void save()}
     />
   );

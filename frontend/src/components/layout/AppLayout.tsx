@@ -1,6 +1,7 @@
-import { Compass, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, X } from '../icons';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Settings, X } from '../icons';
 import { ModeToggle } from '../../theme/ModeToggle';
 import { BusinessMark } from '../../features/business/BusinessMark';
+import { LeafMark, Lockup } from './Brand';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
@@ -129,10 +130,10 @@ function SideNav({ collapsed }: { collapsed: boolean }) {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`flex items-center gap-2 ${compact ? '' : 'px-3'}`}>
-      <div className="rounded-xl bg-primary-600 p-1.5 text-on-primary">
-        <Compass size={20} aria-hidden />
-      </div>
-      <span className={compact ? 'sr-only' : 'text-lg font-bold text-ink-900'}>NiagaPilot</span>
+      <LeafMark size={compact ? 24 : 18} className="text-primary-600" />
+      <span className={compact ? 'sr-only' : 'font-display text-lg font-semibold text-primary-600'}>
+        NiagaPilot
+      </span>
     </div>
   );
 }
@@ -193,11 +194,8 @@ function SidebarContent({
             <BusinessMark
               name={me.business.name}
               className="mb-1.5 w-28"
-              fallback={
-                <p className="truncate text-sm font-semibold text-ink-900">{me.business.name}</p>
-              }
+              fallback={<Lockup name={me.business.name} line={[me.business.city, 'NiagaPilot']} />}
             />
-            <p className="text-xs text-ink-500">{me.business.city}</p>
           </div>
         ) : (
           <Logo />

@@ -37,7 +37,12 @@ import { formatDateTime } from '../lib/format';
 import type { AgentRunDetail, AgentRunListItem } from '../lib/types';
 
 // ComposerLoader menghitung gradasi dari hex, jadi tidak bisa memakai token OKLCH.
-const LOADER_COLORS: [string, string, string, string] = ['#2b8f86', '#35a89c', '#e9a23b', '#2b8f86'];
+const LOADER_COLORS: [string, string, string, string] = [
+  '#2f6a45',
+  '#5d9670',
+  '#c08a4a',
+  '#2f6a45',
+];
 
 /**
  * Agent Workspace (DESIGN.md §5): kiri = instruksi, ringkasan & kartu persetujuan;
@@ -157,84 +162,90 @@ export default function AgentPage() {
         className="mb-6"
       >
         <div className="rounded-2xl border border-border p-5">
-        <form onSubmit={submit}>
-          <label
-            htmlFor="instruction"
-            className="mb-2 flex items-center gap-2 font-semibold text-ink-900"
-          >
-            <Bot size={18} className="text-primary-600" aria-hidden /> Instruksi untuk{' '}
-            <Term>agent</Term>
-          </label>
-          <Textarea
-            ref={inputRef}
-            id="instruction"
-            rows={2}
-            value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit();
-            }}
-            placeholder="Contoh: besok ada tambahan 20 box isi 3 arem, dan tuna cukup 15 saja"
-            maxLength={500}
-            disabled={!isOwner}
-          />
-          <div className="mt-3 flex flex-col gap-4">
-            <div className="flex flex-wrap gap-2" aria-label="Contoh instruksi">
-              {SUGGESTED_INSTRUCTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={!isOwner}
-                  onClick={() => {
-                    setInstruction(s);
-                    inputRef.current?.focus();
-                  }}
-                  className="inline-flex min-h-9 items-center rounded-full bg-well px-3 text-left text-sm text-ink-700 transition-colors duration-[120ms] hover:bg-primary-100 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-55"
+          <form onSubmit={submit}>
+            <label
+              htmlFor="instruction"
+              className="mb-2 flex items-center gap-2 font-semibold text-ink-900"
+            >
+              <Bot size={18} className="text-primary-600" aria-hidden />{' '}
+              <span>
+                Instruksi untuk <Term>agent</Term>
+              </span>
+            </label>
+            <Textarea
+              ref={inputRef}
+              id="instruction"
+              rows={2}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit();
+              }}
+              placeholder="Contoh: besok ada tambahan 20 box isi 3 arem, dan tuna cukup 15 saja"
+              maxLength={500}
+              disabled={!isOwner}
+            />
+            <div className="mt-3 flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2" aria-label="Contoh instruksi">
+                {SUGGESTED_INSTRUCTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!isOwner}
+                    onClick={() => {
+                      setInstruction(s);
+                      inputRef.current?.focus();
+                    }}
+                    className="inline-flex min-h-9 items-center rounded-full bg-well px-3 text-left text-sm text-ink-700 transition-colors duration-[120ms] hover:bg-primary-100 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus active:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                {!isOwner ? (
+                  <p className="flex items-center gap-1.5 text-sm text-ink-500">
+                    <Lock size={14} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
+                  </p>
+                ) : busy ? (
+                  <p className="text-sm text-ink-500">
+                    Tunggu sampai instruksi sebelumnya selesai.
+                  </p>
+                ) : (
+                  <p className="text-sm text-ink-500">
+                    <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
+                      Ctrl
+                    </kbd>{' '}
+                    +{' '}
+                    <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
+                      Enter
+                    </kbd>{' '}
+                    untuk mengirim
+                    {quota.data && (
+                      <span
+                        className={`block ${
+                          quota.data.data.remaining <= 2 ? 'font-semibold text-danger-600' : ''
+                        }`}
+                      >
+                        Sisa {quota.data.data.remaining} dari {quota.data.data.limit} instruksi jam
+                        ini
+                      </span>
+                    )}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  icon={<Send size={16} aria-hidden />}
+                  loading={submitting}
+                  disabled={!isOwner || busy || instruction.trim().length < 5}
                 >
-                  {s}
-                </button>
-              ))}
+                  <span>
+                    Jalankan <Term>agent</Term>
+                  </span>
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              {!isOwner ? (
-                <p className="flex items-center gap-1.5 text-sm text-ink-500">
-                  <Lock size={14} aria-hidden /> Hanya pemilik usaha yang dapat memberi instruksi.
-                </p>
-              ) : busy ? (
-                <p className="text-sm text-ink-500">Tunggu sampai instruksi sebelumnya selesai.</p>
-              ) : (
-                <p className="text-sm text-ink-500">
-                  <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
-                    Ctrl
-                  </kbd>{' '}
-                  +{' '}
-                  <kbd className="rounded-md border border-border bg-canvas px-1.5 py-0.5 font-sans text-xs text-ink-700">
-                    Enter
-                  </kbd>{' '}
-                  untuk mengirim
-                  {quota.data && (
-                    <span
-                      className={`block ${
-                        quota.data.data.remaining <= 2 ? 'font-semibold text-danger-600' : ''
-                      }`}
-                    >
-                      Sisa {quota.data.data.remaining} dari {quota.data.data.limit} instruksi jam
-                      ini
-                    </span>
-                  )}
-                </p>
-              )}
-              <Button
-                type="submit"
-                icon={<Send size={16} aria-hidden />}
-                loading={submitting}
-                disabled={!isOwner || busy || instruction.trim().length < 5}
-              >
-                Jalankan <Term>agent</Term>
-              </Button>
-            </div>
-          </div>
-        </form>
+          </form>
         </div>
       </ComposerLoader>
 
@@ -278,7 +289,8 @@ export default function AgentPage() {
                   <Badge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].text}</Badge>
                 </header>
                 <RunProgress run={run} />
-                <RunSummary run={run} />
+                {/* Saat menunggu keputusan, alasan agent sudah ada di kartu persetujuan */}
+                {run.status !== 'awaiting_approval' && <RunSummary run={run} />}
                 {run.pending_actions.length > 0 && (
                   <section aria-labelledby="actions-title" className="flex flex-col gap-4">
                     <h2 id="actions-title" className="text-lg font-semibold text-ink-900">
@@ -300,10 +312,10 @@ export default function AgentPage() {
                 <Tabs defaultValue="plan" className="gap-4">
                   <TabsList className="w-full group-data-[orientation=horizontal]/tabs:h-12">
                     <TabsTrigger value="plan" className="min-h-10">
-                      Rencana
+                      Langkah kerja
                     </TabsTrigger>
                     <TabsTrigger value="log" className="min-h-10">
-                      Riwayat langkah
+                      Catatan alat
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="plan">
@@ -336,10 +348,7 @@ export default function AgentPage() {
                   <TableHead scope="col" className="w-full px-4 text-ink-500">
                     Instruksi
                   </TableHead>
-                  <TableHead
-                    scope="col"
-                    className="hidden px-4 text-ink-500 sm:table-cell"
-                  >
+                  <TableHead scope="col" className="hidden px-4 text-ink-500 sm:table-cell">
                     Waktu
                   </TableHead>
                   <TableHead scope="col" className="px-4 text-right text-ink-500">
@@ -349,7 +358,10 @@ export default function AgentPage() {
               </TableHeader>
               <TableBody>
                 {history.data.data.map((r) => (
-                  <TableRow key={r.id} className={r.id === runId ? 'bg-primary-50 hover:bg-primary-50' : ''}>
+                  <TableRow
+                    key={r.id}
+                    className={r.id === runId ? 'bg-primary-50 hover:bg-primary-50' : ''}
+                  >
                     <TableCell className="w-full max-w-0 px-4 py-1">
                       <button
                         type="button"

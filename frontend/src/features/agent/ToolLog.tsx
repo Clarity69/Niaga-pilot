@@ -130,7 +130,7 @@ export function ToolLog({ run }: { run: AgentRunDetail }) {
   return (
     <section aria-labelledby="log-title">
       <h2 id="log-title" className="sr-only">
-        Riwayat langkah
+        Catatan alat
       </h2>
       {items.length === 0 ? (
         <p className="text-sm text-ink-500">Belum ada tool yang dipanggil.</p>

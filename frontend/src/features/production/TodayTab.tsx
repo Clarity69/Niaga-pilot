@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +10,7 @@ import { Notice } from '../../components/ui/Notice';
 import { QtyInput } from '../../components/ui/QtyInput';
 import { useToast } from '../../components/ui/toast-context';
 import { CloseDayModal } from './CloseDayModal';
+import { ManualPlanModal } from './ManualPlanModal';
 import { api, ApiError } from '../../lib/api';
 import { formatFullDay, formatNumber, formatTime } from '../../lib/format';
 import { newId } from '../../lib/id';
@@ -28,6 +30,8 @@ export function TodayTab({ day, reload }: { day: ProductionToday; reload: () => 
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [voiding, setVoiding] = useState<ProductionToday['entries'][number] | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const closePlan = useCallback(() => setPlanning(false), []);
   const closeModal = useCallback(() => setClosing(false), []);
 
   const items = Object.entries(values)
@@ -99,6 +103,23 @@ export function TodayTab({ day, reload }: { day: ProductionToday; reload: () => 
           Hari ini sudah ditutup. Rencana berikutnya sudah memakai sisa hasil hitungan.
         </Notice>
       )}
+      {day.plan.pending && (
+        <Notice
+          tone="warning"
+          action={
+            isOwner && (
+              <Link
+                to="/persetujuan"
+                className="inline-flex min-h-11 items-center rounded-xl bg-primary-600 px-4 font-semibold text-on-primary"
+              >
+                Tinjau
+              </Link>
+            )
+          }
+        >
+          Rencana hari ini masih menunggu persetujuan pemilik.
+        </Notice>
+      )}
       {day.plan.orders_changed && (
         <Notice tone="warning">
           Ada pesanan yang masuk atau berubah setelah rencana hari ini disetujui. Periksa menu
@@ -112,7 +133,15 @@ export function TodayTab({ day, reload }: { day: ProductionToday; reload: () => 
           {planned ? (
             <Badge tone="success">Rencana disetujui</Badge>
           ) : (
-            <Badge>Tidak ada rencana</Badge>
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge>{day.plan.pending ? 'Menunggu persetujuan' : 'Tidak ada rencana'}</Badge>
+              {/* Pemilik lupa semalam: rencana hari ini masih bisa ditetapkan pagi harinya */}
+              {isOwner && !day.plan.pending && !day.closed_today && (
+                <Button variant="outline" onClick={() => setPlanning(true)}>
+                  Isi rencana hari ini
+                </Button>
+              )}
+            </span>
           )}
         </div>
         <table className="w-full text-sm">
@@ -252,6 +281,7 @@ export function TodayTab({ day, reload }: { day: ProductionToday; reload: () => 
         </p>
       )}
 
+      {planning && <ManualPlanModal target={day.date} onClose={closePlan} onSaved={reload} />}
       {closing && openDay && (
         <CloseDayModal
           date={openDay}

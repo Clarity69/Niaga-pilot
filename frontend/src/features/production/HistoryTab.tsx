@@ -34,15 +34,16 @@ export function HistoryTab() {
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
         <h2 className="font-semibold text-ink-900">14 hari terakhir</h2>
-        <Select
-          aria-label="Kelompokkan"
-          value={by}
-          onChange={(e) => setBy(e.target.value as 'day' | 'product')}
-          className="w-40"
-        >
-          <option value="day">Per hari</option>
-          <option value="product">Per produk</option>
-        </Select>
+        <div className="w-40">
+          <Select
+            aria-label="Kelompokkan"
+            value={by}
+            onChange={(e) => setBy(e.target.value as 'day' | 'product')}
+          >
+            <option value="day">Per hari</option>
+            <option value="product">Per produk</option>
+          </Select>
+        </div>
       </div>
       {error && (
         <div className="p-4">
@@ -91,7 +92,7 @@ export function HistoryTab() {
                       {by === 'day' && !closed ? none : formatNumber(sum(rows, (r) => r.kept))}
                     </td>
                     <td
-                      className={`${num} ${made && wasted / made > 0.15 ? 'font-semibold text-danger-600' : ''}`}
+                      className={`${num} ${made && wasted / made > 0.25 ? 'font-semibold text-danger-600' : ''}`}
                     >
                       {by === 'day' && !closed ? none : formatNumber(wasted)}
                       {made > 0 && wasted > 0 && (
@@ -110,7 +111,7 @@ export function HistoryTab() {
       )}
       <p className="border-t border-border px-4 py-3 text-xs text-ink-500">
         Terjual termasuk pesanan khusus. Selisih minus berarti hitungan fisik kurang dari catatan.
-        Dibuang ditandai merah bila lebih dari 15% yang dibuat.
+        Dibuang ditandai merah bila lebih dari 25% yang dibuat.
       </p>
     </Card>
   );

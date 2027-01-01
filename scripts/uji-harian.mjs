@@ -269,6 +269,31 @@ await check('pesanan untuk tanggal lain tidak bisa diserahkan hari ini', async (
   );
 });
 
+console.log('\nProduk');
+await check('mengubah produk tidak mengubah kolom lain', async () => {
+  const p = P('Es Teh');
+  assert.equal(p.unit, 'gelas');
+  const r = await owner.patch(`/products/${p.id}`, { min_stock: p.min_stock });
+  assert.equal(r.status, 200, r.error);
+  const now = (await owner.get('/products')).data.find((x) => x.id === p.id);
+  assert.equal(now.unit, 'gelas');
+  assert.equal(now.price, p.price);
+});
+await check('produk yang masih dipesan tidak bisa dinonaktifkan', async () => {
+  const o = (await owner.get('/orders')).data.find((x) => x.due_date > today.date);
+  const r = await owner.patch(`/products/${o.items[0].product_id}`, { is_active: false });
+  assert.equal(r.status, 409, JSON.stringify(r));
+});
+await check('pemilik bisa menetapkan rencana untuk hari ini', async () => {
+  const items = today.products.map((p) => ({ product_id: p.id, qty: 21 }));
+  const r = await owner.post('/production/plans', { target_date: today.date, items });
+  assert.equal(r.status, 201, r.error);
+  const row = (await dimas.get('/production/today')).data.products.find((p) =>
+    p.name.includes('Ayam Gurih'),
+  );
+  assert.equal(row.plan_qty, 21);
+});
+
 console.log('\nTutup hari');
 const closeItems = async (fn) =>
   (await owner.get('/production/today')).data.products.map((p) => ({ product_id: p.id, ...fn(p) }));
@@ -443,6 +468,13 @@ await check('disetujui dengan koreksi, dua klik bersamaan = satu persetujuan', a
     t.next.approved.items.find((i) => i.product_id === P('Ayam Gurih').id).final_qty,
     33,
   );
+});
+await check('instruksi laporan menghasilkan laporan, bukan rencana', async () => {
+  const before = (await plans()).length;
+  const r = await startRun('Buatkan laporan penjualan mingguan');
+  assert.equal(r.status, 'completed', r.error);
+  assert.equal((await plans()).length, before);
+  assert.ok((await owner.get('/reports')).data.some((x) => x.run_id === r.id));
 });
 await check('layanan agent mati di tengah jalan: agent tidak terkunci selamanya', async () => {
   const [run] = await db('POST', 'agent_runs', {

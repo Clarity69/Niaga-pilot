@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useAuth } from '../auth/useAuth';
-import { Bot, Hand, Package, Receipt, Trash2, Wallet } from '../components/icons';
+import { Bot, Hand } from '../components/icons';
 import { Card } from '../components/ui/Card';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -12,6 +12,7 @@ import { ChartCard } from '../features/dashboard/ChartCard';
 import { CriticalStockList } from '../features/dashboard/CriticalStockList';
 import { KpiCard } from '../features/dashboard/KpiCard';
 import { TopProductsChart } from '../features/dashboard/TopProductsChart';
+import { WeekRevenue } from '../features/dashboard/WeekRevenue';
 import { useApi } from '../hooks/useApi';
 import { useRefresh } from '../hooks/useRefresh';
 import { ASK_PLAN } from '../lib/agentSuggestions';
@@ -71,7 +72,10 @@ function NextStep({ day, pending }: { day: ProductionToday; pending: number }) {
       : 'Lebih tepat disusun setelah karyawan menutup hari, tetapi bisa dimulai sekarang.';
     action = (
       <Link to={ask} className={cta}>
-        <Bot size={16} aria-hidden /> Minta <Term>agent</Term> menyusun
+        <Bot size={16} aria-hidden />{' '}
+        <span>
+          Minta <Term>agent</Term> menyusun
+        </span>
       </Link>
     );
   }
@@ -156,53 +160,56 @@ function OwnerDashboard() {
         ) : (
           !day.error && <Skeleton className="m-6 h-12" />
         )}
-        <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            icon={Wallet}
-            emphasis
-            href="/penjualan"
-            hrefLabel="Penjualan"
-            label="Omzet 7 hari terakhir"
-            loading={loading}
-            value={s && formatRupiah(Number(s.revenue))}
-            current={s && Number(s.revenue)}
-            previous={s && Number(s.revenue_prev)}
-            series={week.data?.data.map((d) => Number(d.revenue))}
-          />
-          <KpiCard
-            icon={Receipt}
-            label="Order"
-            loading={loading}
-            value={s && formatNumber(s.transactions)}
-            current={s?.transactions}
-            previous={s?.transactions_prev}
-            series={week.data?.data.map((d) => Number(d.transactions))}
-          />
-          <KpiCard
-            icon={Package}
-            label="Barang terjual"
-            loading={loading}
-            value={s && formatNumber(s.units)}
-            current={s?.units}
-            previous={s?.units_prev}
-          />
-          <KpiCard
-            icon={Trash2}
-            href="/produksi"
-            hrefLabel="Produksi"
-            label="Dibuang 7 hari terakhir"
-            loading={history.loading && !history.data}
-            value={history.data && `${formatNumber(wasted)} buah`}
-            footnote={
-              made > 0
-                ? `${Math.round((wasted / made) * 100)}% dari ${formatNumber(made)} dibuat`
-                : 'Belum ada tutup hari'
-            }
-          />
+        <div className="grid border-t border-border lg:grid-cols-[3fr_2fr]">
+          <div className="flex flex-col gap-5 p-5 sm:p-6">
+            <KpiCard
+              lead
+              href="/penjualan"
+              hrefLabel="Penjualan"
+              label="Omzet 7 hari terakhir"
+              loading={loading}
+              value={s && formatRupiah(Number(s.revenue))}
+              current={s && Number(s.revenue)}
+              previous={s && Number(s.revenue_prev)}
+            />
+            {week.data ? (
+              <WeekRevenue data={week.data.data} />
+            ) : (
+              !week.error && <Skeleton className="h-36 w-full" />
+            )}
+          </div>
+          <div className="flex flex-col justify-between divide-y divide-border border-t border-border px-5 sm:px-6 lg:border-t-0 lg:border-l [&>*]:py-4">
+            <KpiCard
+              label="Order"
+              loading={loading}
+              value={s && formatNumber(s.transactions)}
+              current={s?.transactions}
+              previous={s?.transactions_prev}
+            />
+            <KpiCard
+              label="Barang terjual"
+              loading={loading}
+              value={s && formatNumber(s.units)}
+              current={s?.units}
+              previous={s?.units_prev}
+            />
+            <KpiCard
+              href="/produksi"
+              hrefLabel="Produksi"
+              label="Dibuang"
+              loading={history.loading && !history.data}
+              value={history.data && `${formatNumber(wasted)} buah`}
+              footnote={
+                made > 0
+                  ? `${Math.round((wasted / made) * 100)}% dari ${formatNumber(made)} dibuat`
+                  : 'Belum ada tutup hari'
+              }
+            />
+          </div>
         </div>
       </section>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid items-start gap-6 lg:grid-cols-2">
         {[
           {
             title: 'Paling banyak dibuang',
@@ -241,7 +248,7 @@ function OwnerDashboard() {
         ))}
       </div>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid items-start gap-6 lg:grid-cols-2">
         <ChartCard
           title="Produk terlaris"
           height="h-auto"

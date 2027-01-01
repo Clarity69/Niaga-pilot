@@ -28,10 +28,7 @@ const config = {
  */
 export function WeeklyBars({ data }: { data: TrendPoint[] }) {
   const today = isoToday();
-  const rows = useMemo(
-    () => data.map((d) => ({ day: d.day, revenue: Number(d.revenue) })),
-    [data],
-  );
+  const rows = useMemo(() => data.map((d) => ({ day: d.day, revenue: Number(d.revenue) })), [data]);
 
   if (rows.every((r) => r.revenue === 0))
     return (

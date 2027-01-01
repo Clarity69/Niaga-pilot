@@ -1,6 +1,6 @@
 # DESIGN.md — NiagaPilot
 
-Panduan tampilan untuk coding agent. Gunakan Tailwind CSS. Simpan token warna di `tailwind.config` dan jangan menulis hex acak di komponen.
+Panduan tampilan untuk coding agent. Gunakan Tailwind CSS. Token warna ada di `frontend/src/index.css` (`@theme`); jangan menulis warna acak di komponen.
 
 ## 1. Prinsip desain
 
@@ -11,102 +11,80 @@ Panduan tampilan untuk coding agent. Gunakan Tailwind CSS. Simpan token warna di
 
 ## 2. Token visual
 
+Gaya: kertas netral, tinta tua, hijau daun, dan sedikit cokelat. Hijau hanya untuk tindakan dan keadaan terpilih, cokelat hanya untuk hal yang menunggu keputusan atau perlu perhatian. Sisanya netral, supaya angka dan tombol yang penting langsung terlihat.
+
 ### Warna
 
-| Token         | Hex       | Pemakaian                                          |
-| ------------- | --------- | -------------------------------------------------- |
-| `primary-600` | `#0F766E` | Tombol utama, link aktif (teal: tepercaya, tenang) |
-| `primary-50`  | `#F0FDFA` | Latar sorotan                                      |
-| `accent-500`  | `#F59E0B` | Status _menunggu approval_, highlight agent        |
-| `success-600` | `#16A34A` | Disetujui, berhasil, stok aman                     |
-| `danger-600`  | `#DC2626` | Ditolak, gagal, stok kritis                        |
-| `info-600`    | `#2563EB` | Tool call sedang berjalan                          |
-| `ink-900`     | `#0F172A` | Teks utama                                         |
-| `ink-500`     | `#64748B` | Teks sekunder                                      |
-| `surface`     | `#FFFFFF` | Kartu                                              |
-| `canvas`      | `#F8FAFC` | Latar halaman                                      |
-| `border`      | `#E2E8F0` | Garis                                              |
+Nilai lengkap dalam OKLCH, terang dan gelap, ada di `frontend/src/index.css`. Mode gelap diturunkan ulang per token, bukan dibalik.
 
-Warna grafik (Recharts), berurutan: `#0F766E`, `#F59E0B`, `#2563EB`, `#DB2777`, `#7C3AED`, `#64748B`.
-Label klasifikasi: `laris` hijau, `stabil` biru, `lambat` abu, `berisiko_habis` merah.
+| Token                                   | Terang (kira-kira) | Pemakaian                                       |
+| --------------------------------------- | ------------------ | ----------------------------------------------- |
+| `primary-600`                           | `#2F6A45`          | Tombol utama, menu aktif, batang hari ini       |
+| `primary-50`                            | `#EDF6EF`          | Latar keadaan terpilih                          |
+| `accent-500` / `accent-700`             | `#C08A4A`          | Menunggu keputusan, peringatan (700 untuk teks) |
+| `success-600`, `danger-600`, `info-600` |                    | Status saja, selalu disertai teks atau ikon     |
+| `ink-900` / `ink-700` / `ink-500`       |                    | Teks utama, pendukung, keterangan               |
+| `surface`, `canvas`, `well`, `border`   |                    | Kartu, latar halaman, latar isian, garis        |
 
-Kontras teks minimal WCAG AA.
+Kontras teks minimal WCAG AA di kedua mode.
 
 ### Tipografi
 
-- Font: **Plus Jakarta Sans** (Google Fonts), fallback `system-ui`.
-- Skala: `text-xs` 12, `text-sm` 14 (default isi tabel), `text-base` 16, `text-lg` 18, `text-xl` 20, `text-2xl` 24 (judul halaman), `text-3xl` 30 (angka KPI).
-- Angka dan nominal memakai `tabular-nums`.
+- Judul halaman dan nama usaha: **Playfair Display** (`font-display`). Hanya di sana.
+- Semua isi, label, dan angka: **Plus Jakarta Sans**. Angka memakai `tabular-nums`.
+- Skala dari 16px dengan rasio 1,2; isi tabel `text-sm`, keterangan `text-xs`.
 
 ### Spasi & bentuk
 
-- Grid 4px; padding kartu `p-5`; jarak antar-section `gap-6`.
-- Radius: kartu `rounded-2xl`, tombol/input `rounded-xl`, badge `rounded-full`.
-- Bayangan: `shadow-sm` untuk kartu; `shadow-lg` hanya untuk modal.
-- Ikon: `lucide-react`, ukuran 18–20px.
+- Grid 4px, kartu `p-5`, jarak antar-section `gap-6`.
+- Kartu `rounded-2xl` (12px), tombol dan input `rounded-xl` (9px), badge bulat penuh.
+- Kartu memakai garis tipis tanpa bayangan; `shadow-lg` hanya untuk modal dan toast.
+- Ikon dari `components/icons`, 16-20px.
 
 ## 3. Layout
 
-- **Desktop (≥1024px)**: sidebar kiri 240px (logo, navigasi, nama usaha, user), konten di kanan dengan max-width 1280px.
-- **Tablet/mobile**: sidebar menjadi drawer dan muncul bottom bar untuk 4 menu utama (Dashboard, Agent, Approval, Penjualan).
-- Header halaman: judul + deskripsi singkat + aksi utama di kanan.
-- Badge jumlah approval pending tampil di menu "Persetujuan" (warna `accent`).
+- **Laptop (≥1024px)**: sidebar 240px dengan nama usaha, menu dikelompokkan (Harian, Keputusan pemilik, Data usaha), konten di kanan.
+- **HP**: bar atas, drawer untuk semua menu, dan bar bawah berisi empat menu harian: Kasir, Pesanan, Produksi, Penjualan.
+- Header halaman: judul, satu kalimat penjelasan, aksi utama di kanan.
+- Tab memakai `components/ui/TabBar.tsx` (garis bawah). Filter memakai tombol pil.
 
 ## 4. Halaman
 
-| Halaman           | Isi utama                                                                                                                                                                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Login**         | Form email/password, tombol "Masuk sebagai Demo Owner" dan "Demo Staff"                                                                                                                                                                                  |
-| **Dashboard**     | 4 KPI (omzet minggu ini, transaksi, produk terjual, produk stok kritis) dengan perbandingan minggu lalu; grafik tren omzet (line); produk terlaris (bar); penjualan per kategori (donut); daftar stok kritis; kartu "Tanya Agent" berisi saran instruksi |
-| **Agent**         | Lihat §5                                                                                                                                                                                                                                                 |
-| **Persetujuan**   | Daftar kartu approval (tab: Menunggu / Riwayat)                                                                                                                                                                                                          |
-| **Penjualan**     | Tabel transaksi + filter tanggal/channel, tombol "Catat Penjualan" (modal cepat)                                                                                                                                                                         |
-| **Produk & Stok** | Tabel produk dengan badge klasifikasi, stok vs minimum (progress bar), riwayat mutasi                                                                                                                                                                    |
-| **Pelanggan**     | Peta Leaflet (marker cluster / heatmap per area) + tabel pelanggan                                                                                                                                                                                       |
-| **Supplier & PO** | Daftar supplier (badge "Lokal"), daftar PO dengan status                                                                                                                                                                                                 |
-| **Laporan**       | Daftar laporan yang dibuat agent, tombol unduh                                                                                                                                                                                                           |
-| **Log Aktivitas** | Audit log dengan filter aktor (Agent/User)                                                                                                                                                                                                               |
+| Halaman           | Isi utama                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Login**         | Dua akun demo sekali sentuh, lalu form email                                                                       |
+| **Kasir**         | Tombol produk, panel order, pembayaran, kembalian                                                                  |
+| **Pesanan**       | Snack Box dan pesanan besar per tanggal ambil                                                                      |
+| **Produksi**      | Tab Hari ini (jumlah jadi, tutup hari), Rencana berikutnya, Riwayat                                                |
+| **Penjualan**     | Uang masuk hari ini per metode, riwayat order, pembatalan                                                          |
+| **Ringkasan**     | Langkah berikutnya untuk pemilik; omzet 7 hari dengan batang harian; paling banyak dibuang dan paling sering habis |
+| **Agent**         | Lihat §5                                                                                                           |
+| **Persetujuan**   | Kartu persetujuan (tab Menunggu dan Riwayat)                                                                       |
+| **Produk & Stok** | Menu, harga, stok barang yang tidak dibuat harian                                                                  |
+| **Laporan**       | Laporan PDF dan CSV                                                                                                |
+| **Log Aktivitas** | Jejak aksi agent dan pengguna                                                                                      |
 
-## 5. Agent Workspace (halaman terpenting)
+Aturan perilaku yang mengikuti kebiasaan pemakai:
 
-Layout dua kolom di desktop:
+- Kasir: satu tangan, satu sentuhan per produk. Stok kurang memberi tanda, tidak menghalangi order.
+- Tutup hari: angka catatan baru tampil setelah hasil hitung diisi, supaya hitungannya jujur.
+- Form yang sudah diisi tidak tertutup karena layar di luarnya tersentuh.
+- Setelah order tersimpan, kembalian tampil di bagian atas layar.
 
-**Kiri (60%) — percakapan & hasil**
+## 5. Agent
 
-- Kotak instruksi besar dengan placeholder: _"Contoh: Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?"_
-- Chip saran instruksi (3–4 contoh).
-- Ringkasan final agent dalam format kartu: temuan (dengan angka), tindakan yang sudah dilakukan, artefak (link laporan/draf), dan aksi yang menunggu persetujuan.
-
-**Kanan (40%) — Timeline eksekusi**
-
-- Bagian "Rencana": daftar langkah bernomor dengan status ikon (⏳ menunggu, 🔵 berjalan, ✅ selesai, ⚠️ gagal, ✋ butuh persetujuan).
-- Bagian "Log tool": tiap tool call tampil sebagai item yang bisa dibuka (_collapsible_) berisi nama tool (font mono), input ringkas, output ringkas (tabel kecil/angka), dan durasi.
-- Update real-time lewat Supabase Realtime, dengan animasi masuk halus (fade/slide 150ms). Hormati `prefers-reduced-motion`.
-- Jika rencana direvisi, tampilkan label "Rencana diperbarui" beserta alasannya.
+- Kotak instruksi dengan contoh kalimat yang benar-benar didukung.
+- Kiri: instruksi, kemajuan, lalu kartu persetujuan. Ringkasan tampil setelah agent selesai.
+- Kanan: tab **Langkah kerja** (status tiap langkah) dan **Catatan alat** (nama alat, input, output, durasi).
+- Mode simulasi selalu diberi label "bukan AI".
+- Animasi masuk 150ms dan mati pada `prefers-reduced-motion`.
 
 ## 6. Kartu Approval (komponen kunci)
 
-```
-┌──────────────────────────────────────────────┐
-│ ✋ Menunggu persetujuan        [Kirim PO]     │  ← badge accent + jenis aksi
-│ Kirim PO ke CV Tepung Jaya (supplier lokal)  │
-│                                              │
-│ Isi: Tepung terigu 25 kg · Gula pasir 10 kg  │
-│ Total: Rp1.150.000                           │
-│                                              │
-│ Alasan agent:                                │
-│ "Brownies terjual 42/minggu, stok tinggal 3. │
-│  Diperkirakan habis dalam 1 hari."           │
-│                                              │
-│ Dampak: PO akan dikirim ke supplier dan      │
-│ tidak bisa dibatalkan otomatis.              │
-│                                              │
-│ [ Tolak & beri alasan ]   [ Setujui & kirim ]│
-└──────────────────────────────────────────────┘
-```
+Urutan isi: status dan jenis aksi, tanggal produksi, pesanan yang sudah dihitung, hal yang perlu diperhatikan, tabel saran dengan kolom koreksi, total dan perkiraan modal, alasan agent, dampak dan batas waktu, lalu tombol Tolak dan Setujui.
 
 - Tombol "Setujui" berwarna `primary`, sedangkan "Tolak" berupa outline `danger`.
-- "Tolak" membuka textarea alasan (wajib, min. 5 karakter) dengan contoh: "Budget maksimal Rp500.000".
+- "Tolak" membuka textarea alasan (wajib, min. 5 karakter) dengan contoh: "modal maksimal Rp400.000".
 - Setelah diputuskan, kartu berubah status (hijau/merah) dan menampilkan siapa yang memutuskan serta kapan.
 - Untuk Staff: tombol dinonaktifkan dengan keterangan "Hanya pemilik usaha yang dapat menyetujui".
 - Tampilkan juga di Agent Workspace (inline) dan di halaman Persetujuan.
@@ -118,7 +96,7 @@ Layout dua kolom di desktop:
 - **Error**: banner merah dengan pesan manusiawi + tombol "Coba lagi"; detail teknis bisa dibuka.
 - **Toast**: kanan atas, 4 detik, untuk konfirmasi aksi.
 
-## 8. Peta (Leaflet)
+## 8. Peta (Leaflet, fitur lama, tersembunyi)
 
 - Tile OpenStreetMap dengan atribusi yang tampil.
 - Pusat default di Bontang; zoom 13.
@@ -128,10 +106,10 @@ Layout dua kolom di desktop:
 ## 9. Aksesibilitas
 
 - Semua tombol ikon punya `aria-label`.
-- Fokus keyboard terlihat (`focus-visible:ring-2 ring-primary-600`).
+- Fokus keyboard terlihat (`focus-visible:ring-2 ring-focus`).
 - Target sentuh minimal 44px di mobile.
 - Status tidak hanya ditunjukkan dengan warna; selalu sertakan ikon atau teks.
 
 ## 10. Poster & screenshot
 
-Gunakan warna dan font yang sama supaya proposal, poster (1080×1350), dan aplikasi konsisten. Untuk screenshot, siapkan layar: Dashboard, Agent Workspace saat berjalan, Kartu Approval, Peta Pelanggan, dan Laporan.
+Gunakan warna dan huruf yang sama di proposal, poster (1080×1350), dan aplikasi. Layar yang disiapkan: Kasir, Tutup hari, Agent dengan kartu persetujuan, Ringkasan, dan Laporan. Pakai data demo sintetis.

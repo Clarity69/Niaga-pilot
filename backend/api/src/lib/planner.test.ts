@@ -86,6 +86,12 @@ test('sisa lebih banyak dari eceran tidak mengurangi pesanan', () => {
   });
   assert.equal(qty(p), 30);
 });
+test('sisa yang menunggu lebih dari semalam diberi peringatan', () => {
+  const warned = (p: ReturnType<typeof plan>) => p.warnings.some((w) => w.includes('layak jual'));
+  assert.ok(warned(plan())); // tutup Sabtu, produksi Senin
+  assert.ok(!warned(plan({ request: { use_leftover: false } })));
+  assert.ok(!warned(plan({ target: '2027-01-10', lastClosing: TODAY })));
+});
 test('hari habis hanya menaikkan perkiraan', () => {
   const sold = (n: number) =>
     base.map((r) =>
@@ -103,7 +109,7 @@ test('peringatan habis menyebut jumlah hari yang benar-benar diperiksa', () => {
     );
   const p = plan({ rows });
   assert.equal(p.items[0].basis.days_seen, 3);
-  assert.ok(p.warnings.some((w) => w.includes('Arem Ayam habis 2 dari 3 hari buka terakhir')));
+  assert.ok(p.warnings.some((w) => w.includes('1 produk sering habis: Arem Ayam.')));
 });
 test('hari produk tidak dibuat bukan berarti tidak laku', () => {
   const rows = base.map((r) =>

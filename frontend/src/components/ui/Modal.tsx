@@ -8,15 +8,23 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'md' | 'lg';
+  /** Dialog berisi isian: sentuhan di luar dialog tidak menutupnya, supaya ketikan tidak hilang. */
+  form?: boolean;
 }
 
 /**
  * Dialog modal (DESIGN.md: shadow-lg hanya untuk modal). Esc & klik latar menutup,
  * fokus dipindah ke dalam dialog dan dikembalikan saat ditutup.
  */
-export function Modal({ open, onClose, title, children, footer, size = 'md' }: Props) {
+export function Modal({ open, onClose, title, children, footer, size = 'md', form }: Props) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // onClose lewat ref: induk yang dirender ulang tidak boleh memindahkan fokus saat orang sedang mengetik
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -25,7 +33,24 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: P
       'input, select, textarea, button:not([data-close])',
     );
     (first ?? panelRef.current)?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) return close.current();
+      // Tab berputar di dalam dialog, tidak lari ke halaman di belakangnya
+      const panel = panelRef.current;
+      if (e.key !== 'Tab' || !panel) return;
+      const stops = [
+        ...panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (!stops.length) return;
+      const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      const inside = panel.contains(document.activeElement);
+      if (document.activeElement === edge || !inside) {
+        e.preventDefault();
+        (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
@@ -33,7 +58,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: P
       document.body.style.overflow = '';
       previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
@@ -43,7 +68,11 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: P
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div className="absolute inset-0 bg-scrim/50" onClick={onClose} aria-hidden />
+      <div
+        className="absolute inset-0 bg-scrim/50"
+        onClick={form ? undefined : onClose}
+        aria-hidden
+      />
       <div
         ref={panelRef}
         tabIndex={-1}

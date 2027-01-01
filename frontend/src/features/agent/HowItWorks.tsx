@@ -4,7 +4,7 @@ const STEPS = [
   {
     icon: ClipboardList,
     title: '1. Menyusun rencana',
-    text: 'Kalimat Anda diterjemahkan menjadi langkah dan batasan yang terlihat di panel Rencana.',
+    text: 'Kalimat Anda diterjemahkan menjadi langkah dan batasan yang terlihat di panel Langkah kerja.',
   },
   {
     icon: Wrench,

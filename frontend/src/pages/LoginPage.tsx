@@ -1,13 +1,13 @@
 import {
   ArrowRight,
   ClipboardList,
-  Compass,
   Crown,
   Hand,
   Loader2,
   UserRound,
   Wrench,
 } from '../components/icons';
+import { LeafMark, Lockup } from '../components/layout/Brand';
 import { ModeToggle } from '../theme/ModeToggle';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
@@ -88,13 +88,10 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-canvas lg:grid-cols-2">
       {/* Panel penjelasan (layar lebar) */}
-      <section className="hidden flex-col justify-between bg-panel p-12 text-panel-ink lg:flex">
-        <div className="flex items-center gap-2 text-lg font-bold">
-          <Compass size={24} aria-hidden />
-          NiagaPilot
-        </div>
+      <section className="hidden flex-col justify-between border-r border-border bg-panel p-12 text-panel-ink lg:flex">
+        <Lockup name="NiagaPilot" line={['Kasir', 'Rencana produksi']} size="lg" />
         <div className="max-w-md">
-          <h2 className="text-3xl font-bold">
+          <h2 className="font-display text-[2.75rem] leading-[1.12] font-semibold">
             Besok buat berapa?
             <br />
             Anda yang memutuskan.
@@ -123,7 +120,7 @@ export default function LoginPage() {
               },
             ].map((f) => (
               <li key={f.key} className="flex gap-3">
-                <f.icon size={20} className="mt-0.5 shrink-0 text-accent-500" aria-hidden />
+                <f.icon size={20} className="mt-0.5 shrink-0 text-primary-600" aria-hidden />
                 <span>{f.text}</span>
               </li>
             ))}
@@ -138,16 +135,14 @@ export default function LoginPage() {
         <ModeToggle className="absolute right-3 top-3" />
         <div className="w-full max-w-md">
           <div className="mb-6 flex flex-col items-center text-center lg:items-start lg:text-left">
-            <div className="mb-3 rounded-2xl bg-primary-600 p-3 text-on-primary lg:hidden">
-              <Compass size={28} aria-hidden />
-            </div>
+            <LeafMark size={34} className="mb-3 text-primary-600 lg:hidden" />
             <h1 className="text-2xl font-bold text-ink-900">Masuk ke NiagaPilot</h1>
             <p className="mt-1 text-sm text-ink-500">
               Kasir dan rencana produksi harian dalam satu aplikasi.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-6">
             {roles.length > 0 && (
               <>
                 <p className="mb-3 text-sm font-semibold text-ink-900">

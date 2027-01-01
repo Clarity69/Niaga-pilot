@@ -12,14 +12,14 @@ import { supabaseAdmin } from './supabase.js';
 import { brandFor } from './brand.js';
 const TZ = 'Asia/Makassar';
 const BASE_COLOR = {
-  primary: '#0f766e',
-  accent: '#f59e0b',
-  ink: '#0f172a',
-  muted: '#64748b',
-  border: '#e2e8f0',
-  canvas: '#f8fafc',
-  danger: '#dc2626',
-  success: '#16a34a',
+  primary: '#2f6a45',
+  accent: '#9d6730',
+  ink: '#1f2620',
+  muted: '#626a62',
+  border: '#dfe2dc',
+  canvas: '#f7f8f5',
+  danger: '#b3372b',
+  success: '#2f6a45',
 };
 
 type Summary = {
@@ -447,7 +447,8 @@ function buildCsv(
   const top = new Map(d.top.map((t) => [t.product_id, t]));
   const st = new Map(d.stock.map((s) => [s.product_id, s]));
   const esc = (v: string | number) => {
-    const s = String(v);
+    // Teks berawalan = + - @ dibaca Excel sebagai rumus; tanda kutip membuatnya tetap teks
+    const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const header = [

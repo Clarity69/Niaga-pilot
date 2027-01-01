@@ -54,7 +54,12 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
         }}
         valueFormatter={(value) => formatRupiah(Number(value))}
       />
-      <EvilAreaChart.Area dataKey="revenue" variant="gradient" strokeVariant="solid" strokeWidth={2}>
+      <EvilAreaChart.Area
+        dataKey="revenue"
+        variant="gradient"
+        strokeVariant="solid"
+        strokeWidth={2}
+      >
         <EvilAreaChart.ActiveDot variant="colored-border" />
       </EvilAreaChart.Area>
     </EvilAreaChart>

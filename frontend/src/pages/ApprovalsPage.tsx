@@ -5,6 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
+import { TabBar } from '../components/ui/TabBar';
 import { Term } from '../components/ui/Term';
 import { ApprovalCard } from '../features/approvals/ApprovalCard';
 import { usePending } from '../features/approvals/pending-context';
@@ -44,28 +45,7 @@ export default function ApprovalsPage() {
         }
       />
 
-      <div
-        role="tablist"
-        aria-label="Status persetujuan"
-        className="mb-6 flex gap-6 border-b border-border"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`-mb-px min-h-11 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors duration-[120ms] ${
-              tab === t.key
-                ? 'border-primary-600 text-ink-900'
-                : 'border-transparent text-ink-500 hover:text-ink-900'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <TabBar label="Status persetujuan" value={tab} onChange={setTab} tabs={tabs} />
 
       {list.error && <ErrorBanner message={list.error} onRetry={list.reload} />}
       {list.loading && !list.data && (

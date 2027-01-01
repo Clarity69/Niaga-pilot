@@ -164,9 +164,7 @@ export function ApprovalCard({
         <p className="text-sm font-semibold text-ink-700">
           Alasan <Term>agent</Term>
         </p>
-        <blockquote className="mt-1 border-l-4 border-accent-500 pl-3 text-sm text-ink-900">
-          “{action.reason_from_agent}”
-        </blockquote>
+        <blockquote className="mt-1 text-sm text-ink-900">“{action.reason_from_agent}”</blockquote>
       </div>
 
       {action.status === 'pending' ? (

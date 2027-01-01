@@ -13,20 +13,28 @@ productsRouter.use(requireAuth);
 const PRODUCT_FIELDS =
   'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, is_raw_material, is_produced, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
 
-const productInput = z.object({
+const MAX_MONEY = 1_000_000_000;
+export const productFields = z.object({
   sku: z.string().trim().min(1, 'wajib diisi').max(30),
   name: z.string().trim().min(2, 'minimal 2 karakter').max(120),
   category: z.string().trim().min(1, 'wajib diisi').max(60),
-  price: z.number().nonnegative('tidak boleh negatif'),
-  cost: z.number().nonnegative('tidak boleh negatif'),
-  min_stock: z.number().int().nonnegative(),
-  unit: z.string().trim().min(1).max(20).default('pcs'),
+  price: z.number().nonnegative('tidak boleh negatif').max(MAX_MONEY),
+  cost: z.number().nonnegative('tidak boleh negatif').max(MAX_MONEY),
+  min_stock: z.number().int().nonnegative().max(1_000_000),
+  unit: z.string().trim().min(1).max(20),
   supplier_id: uuid.nullable().optional(),
   // Bahan baku (mis. es batu): dibeli & dipantau stoknya, tidak dijual
   is_raw_material: z.boolean().optional(),
   // Dibuat sendiri setiap hari (arem-arem, kue): stok lewat produksi & tutup hari
   is_produced: z.boolean().optional(),
 });
+// Nilai bawaan hanya untuk produk baru. Pada perubahan sebagian, kolom yang tidak dikirim harus dibiarkan:
+// zod tetap mengisi default walau kolomnya opsional, sehingga satuan "botol" bisa berubah menjadi "pcs".
+const productCreate = productFields.extend({ unit: productFields.shape.unit.default('pcs') });
+export const productPatch = productFields
+  .partial()
+  .extend({ is_active: z.boolean().optional() })
+  .strict();
 
 /** Pastikan supplier milik usaha yang sama (service role bypass RLS, jadi wajib dicek manual). */
 async function assertSupplier(businessId: string, supplierId: string | null | undefined) {
@@ -43,6 +51,28 @@ async function assertSupplier(businessId: string, supplierId: string | null | un
 function assertKind(p: { is_raw_material?: boolean; is_produced?: boolean }) {
   if (p.is_raw_material && p.is_produced)
     throw new HttpError(400, 'Produk tidak bisa sekaligus bahan baku dan buatan sendiri.');
+}
+
+/**
+ * Produk yang masih ada di pesanan aktif tidak boleh dinonaktifkan atau berhenti dihitung sebagai buatan
+ * sendiri: isinya akan hilang dari rencana produksi tanpa ada yang tahu.
+ */
+async function assertNotOrdered(businessId: string, productId: string) {
+  const rows = unwrap(
+    await supabaseAdmin
+      .from('special_order_items')
+      .select('order:special_orders!inner(title, customer_name, status)')
+      .eq('business_id', businessId)
+      .eq('product_id', productId)
+      .eq('order.status', 'confirmed')
+      .limit(1),
+  );
+  const order = rows[0]?.order as unknown as { title: string; customer_name: string } | undefined;
+  if (order)
+    throw new HttpError(
+      409,
+      `Produk ini masih ada di pesanan aktif "${order.title}" atas nama ${order.customer_name}. Ubah atau selesaikan pesanannya dulu.`,
+    );
 }
 
 // GET /api/products?q=&category=&status=all|active|inactive|critical&kind=all|menu|raw
@@ -126,7 +156,7 @@ productsRouter.get('/:id/movements', async (req, res) => {
 
 // Tambah produk (owner). Stok awal 0; stok diisi lewat mutasi "masuk" agar tercatat riwayatnya.
 productsRouter.post('/', requireRole('owner'), async (req, res) => {
-  const input = parse(productInput, req.body);
+  const input = parse(productCreate, req.body);
   assertKind(input);
   await assertSupplier(req.auth!.businessId, input.supplier_id);
   const product = unwrap(
@@ -147,10 +177,7 @@ productsRouter.post('/', requireRole('owner'), async (req, res) => {
 // Ubah produk (owner). Stok TIDAK bisa diubah di sini — gunakan mutasi stok.
 productsRouter.patch('/:id', requireRole('owner'), async (req, res) => {
   const { id } = parse(idParam, req.params);
-  const input = parse(
-    productInput.partial().extend({ is_active: z.boolean().optional() }).strict(),
-    req.body,
-  );
+  const input = parse(productPatch, req.body);
   if (Object.keys(input).length === 0)
     throw new HttpError(400, 'Tidak ada perubahan yang dikirim.');
   await assertSupplier(req.auth!.businessId, input.supplier_id);
@@ -165,6 +192,8 @@ productsRouter.patch('/:id', requireRole('owner'), async (req, res) => {
     'Produk tidak ditemukan.',
   );
   assertKind({ ...before, ...input });
+  if (input.is_active === false || (before.is_produced && input.is_produced === false))
+    await assertNotOrdered(req.auth!.businessId, id);
   const product = unwrap(
     await supabaseAdmin
       .from('products')
@@ -189,6 +218,7 @@ productsRouter.patch('/:id', requireRole('owner'), async (req, res) => {
 // Nonaktifkan produk (owner). Tidak dihapus permanen karena dipakai di riwayat penjualan.
 productsRouter.delete('/:id', requireRole('owner'), async (req, res) => {
   const { id } = parse(idParam, req.params);
+  await assertNotOrdered(req.auth!.businessId, id);
   const product = unwrap(
     await supabaseAdmin
       .from('products')

@@ -6,11 +6,11 @@ import { Notice } from '../../components/ui/Notice';
 import { formatNumber, formatRupiah } from '../../lib/format';
 import { PAYMENT_LABEL } from '../../lib/labels';
 import type { Channel, PaymentMethod, Product } from '../../lib/types';
-import { summarize } from './summarize';
+import { useState } from 'react';
+import { cashOptions, summarize } from './summarize';
 import type { Cart } from './useCart';
 
 const METHODS: PaymentMethod[] = ['cash', 'qris', 'transfer'];
-const BILLS = [10_000, 20_000, 50_000, 100_000];
 
 /** Baris order yang produknya masih dijual, lengkap dengan data produknya. */
 export interface OrderLine {
@@ -44,6 +44,7 @@ export function OrderPanel({
 }) {
   const { total, pieces, cash, short } = summarize(cart, lines);
   const locked = cart.uncertain || saving;
+  const [releasing, setReleasing] = useState(false);
   return (
     <div className="flex flex-col gap-4">
       {lines.length === 0 ? (
@@ -147,7 +148,7 @@ export function OrderPanel({
             />
           </Field>
           <div className="mt-2 flex flex-wrap gap-2">
-            {[total, ...BILLS.filter((b) => b > total)].map((b, i) => (
+            {[total, ...cashOptions(total)].map((b, i) => (
               <button
                 key={`${i}-${b}`}
                 type="button"
@@ -202,6 +203,40 @@ export function OrderPanel({
           Order ini pernah dikirim tetapi jawabannya tidak diterima. Tekan “Simpan lagi” untuk
           memastikan.
         </Notice>
+      )}
+      {/* Jalan keluar bila server terus gagal: kasir tidak boleh terkunci pada satu order */}
+      {cart.uncertain && !saving && (
+        <div className="text-sm text-ink-700">
+          {releasing ? (
+            <>
+              <p>
+                Periksa dulu menu Penjualan. Bila order ini sudah ada di sana, jangan dicatat lagi.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button variant="ghost" onClick={() => setReleasing(false)}>
+                  Tidak jadi
+                </Button>
+                <Button
+                  variant="danger-outline"
+                  onClick={() => {
+                    setReleasing(false);
+                    onReset();
+                  }}
+                >
+                  Mulai order baru
+                </Button>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setReleasing(true)}
+              className="min-h-11 font-semibold underline underline-offset-2"
+            >
+              Tetap gagal? Lepas order ini
+            </button>
+          )}
+        </div>
       )}
       <div className="flex gap-2">
         {cart.lines.length > 0 && !cart.uncertain && (

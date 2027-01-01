@@ -59,6 +59,7 @@ export function ManualPlanModal({
     <Modal
       open
       size="lg"
+      form
       onClose={onClose}
       title={`Rencana ${formatFullDay(target)}`}
       footer={

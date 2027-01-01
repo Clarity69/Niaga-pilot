@@ -9,7 +9,7 @@ import pytest
 from app.agent.internal_api import ToolError
 from app.agent.llm import LLMError, LLMResult, parse_content
 from app.agent.loop import MAX_TOOL_CALLS, Agent, ResumeError
-from app.agent.simulation import SimulatedLLM, parse_rules
+from app.agent.simulation import SimulatedLLM, intent, parse_rules
 from app.agent.tools import CORE, active_tools
 from app.config import settings
 
@@ -368,3 +368,31 @@ def test_simulation_rules():
     assert parse_rules("modal maksimal Rp300 ribu", products) == {"max_cost": 300_000}
     assert parse_rules("maksimal 120 buah", products) == {"max_total": 120}
     assert parse_rules("siapkan produksi besok", products) == {}
+    assert parse_rules("susun tanpa sisa kemarin", products) == {"use_leftover": False}
+    cakes = [{**p, "category": "Arem-arem"} for p in products] + [
+        {"product_id": "k", "name": "Lemper Ayam", "category": "Kue"}
+    ]
+    assert [c["product_id"] for c in parse_rules("jangan buat kue", cakes)["constraints"]] == ["k"]
+    assert [c["product_id"] for c in parse_rules("jangan buat arem bukhari", cakes)["constraints"]] == ["b"]
+
+
+def test_simulation_does_not_answer_reports_with_a_plan():
+    assert intent("Siapkan rencana produksi untuk hari produksi berikutnya.") == "plan"
+    assert intent("Modal untuk besok maksimal Rp400.000. Berapa yang sebaiknya dibuat?") == "plan"
+    assert intent("Berapa omzet minggu ini?") == "sales"
+
+    async def scenario():
+        store, api = MemStore(), FakeApi()
+        agent = Agent(store, llm_factory=SimulatedLLM, api_factory=lambda b, r: api)
+        rid = await agent.start({**CTX, "instruction": "Buatkan laporan penjualan mingguan."})
+        await settle(agent)
+        assert [p for p, _ in api.posts] == ["/reports"]
+        assert store.runs[rid]["status"] == "completed"
+        # Kalimat yang disarankan kartu persetujuan saat ada pesanan baru harus dimengerti
+        rid = await agent.start({**CTX, "instruction": "Siapkan produksi besok"})
+        await settle(agent)
+        await agent.resume(rid, "pa-1", "rejected", "susun ulang, ada pesanan baru", None)
+        await settle(agent)
+        assert store.runs[rid]["status"] == "awaiting_approval"
+
+    asyncio.run(scenario())

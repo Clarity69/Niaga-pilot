@@ -152,7 +152,10 @@ export default function ReportsPage() {
                     <span>{formatDateTime(g.created_at)}</span>
                     {g.run_id ? (
                       <Badge tone="primary">
-                        <Bot size={12} aria-hidden /> Dibuat <Term>agent</Term>
+                        <Bot size={12} aria-hidden />{' '}
+                        <span>
+                          Dibuat <Term>agent</Term>
+                        </span>
                       </Badge>
                     ) : (
                       <Badge tone="neutral">

@@ -57,6 +57,18 @@ export function OrderFormModal({
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const list = products.data?.data ?? [];
+  /** Jumlah ikut dikonversi, supaya "3 per box × 50" tidak diam-diam menjadi 3 buah saja. */
+  function togglePerBox(on: boolean) {
+    const n = Number(form.boxes || 0);
+    const fits = lines.every((l) => Number(l.qty) % n === 0);
+    if (n > 0 && (!on || fits))
+      setLines((ls) =>
+        ls.map((l) =>
+          l.qty ? { ...l, qty: String(on ? Number(l.qty) / n : Number(l.qty) * n) } : l,
+        ),
+      );
+    setPerBox(on);
+  }
   const boxes = Number(form.boxes || 0);
   const factor = perBox ? boxes : 1;
   const filled = lines.filter((l) => l.id && Number(l.qty) > 0);
@@ -119,6 +131,7 @@ export function OrderFormModal({
     <Modal
       open
       size="lg"
+      form
       onClose={onClose}
       title={order ? 'Ubah pesanan' : 'Catat pesanan'}
       footer={
@@ -170,7 +183,7 @@ export function OrderFormModal({
                 <input
                   type="checkbox"
                   checked={perBox}
-                  onChange={(e) => setPerBox(e.target.checked)}
+                  onChange={(e) => togglePerBox(e.target.checked)}
                   className="h-4 w-4 accent-primary-600"
                 />
                 Tulis jumlah per box

@@ -10,7 +10,7 @@
  * - Sisa kemarin hanya mengurangi kebutuhan eceran, tidak dipakai untuk isi pesanan pelanggan.
  * LLM tidak menghitung apa pun di sini: agent hanya menerjemahkan kalimat pemilik menjadi `PlanRequest`.
  */
-import { dayText, weekday, addDays } from './dates.js';
+import { addDays, daysBetween, dayText, weekday } from './dates.js';
 
 export const WINDOW_DAYS = 6;
 export const MIN_DAYS = 3;
@@ -296,6 +296,14 @@ export function computePlan(input: {
       },
     };
   });
+  // Sisa yang menunggu lebih dari semalam (mis. Sabtu ke Senin) belum tentu masih layak jual
+  const age = input.lastClosing ? daysBetween(input.lastClosing, target) : 0;
+  const leftover = items.reduce((s, i) => s + i.leftover_qty, 0);
+  if (age > 1 && leftover > 0)
+    warnings.push(
+      `Sisa ${leftover} buah berasal dari ${dayText(input.lastClosing!)}, ${age} hari sebelum tanggal produksi. ` +
+        'Pastikan masih layak jual; bila tidak, susun rencana tanpa memakai sisa.',
+    );
   const itemOf = new Map(items.map((i) => [i.product_id, i]));
 
   for (const c of request.constraints ?? []) {
@@ -357,7 +365,7 @@ export function computePlan(input: {
     const often = items.filter((i) => i.basis.soldout_days >= 2);
     if (often.length)
       warnings.push(
-        `${often.map((i) => `${i.name} habis ${i.basis.soldout_days} dari ${i.basis.days_seen} hari buka terakhir`).join(', ')}. ` +
+        `${often.length} produk sering habis: ${often.map((i) => i.name).join(', ')}. ` +
           'Permintaan sebenarnya bisa lebih tinggi dari yang tercatat.',
       );
   }

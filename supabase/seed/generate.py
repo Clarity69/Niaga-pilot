@@ -40,9 +40,9 @@ BUSINESS_ID = "5a1d0000-0000-4000-8000-000000000027"
 BUSINESS = {"id": BUSINESS_ID, "name": "Warung Arem Bu Sari", "city": "Bontang"}
 
 ACCOUNTS = {
-    "owner": ("pemilik.demo@example.com", "Sari (Pemilik)", "owner"),
-    "staff1": ("dimas.demo@example.com", "Dimas (Karyawan)", "staff"),
-    "staff2": ("rani.demo@example.com", "Rani (Karyawan)", "staff"),
+    "owner": ("pemilik.demo@example.com", "Sari", "owner"),
+    "staff1": ("dimas.demo@example.com", "Dimas", "staff"),
+    "staff2": ("rani.demo@example.com", "Rani", "staff"),
 }
 
 # nama, kategori, harga, modal, satuan, bobot laku, dibuat sendiri?
@@ -216,7 +216,7 @@ def simulate(users: dict[str, str | None]) -> Dataset:
 
         # Penjualan eceran: pembeli hanya mendapat yang masih ada
         times = sorted(at(day, rng.choices(range(7, 20), [3, 5, 5, 4, 4, 5, 4, 3, 3, 4, 4, 3, 2])[0], rng.randint(0, 59))
-                       for _ in range(poisson(31 * busy)))
+                       for _ in range(poisson(36 * busy)))
         for ts in times:
             if ts > now:
                 break

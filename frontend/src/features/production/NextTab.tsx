@@ -36,7 +36,10 @@ export function NextTab({
         to={`/agent?instruksi=${encodeURIComponent(ASK_PLAN)}`}
         className={`${linkButton} ${plan ? 'border border-border text-ink-900 hover:border-ink-500' : 'bg-primary-600 text-on-primary hover:bg-primary-700'}`}
       >
-        <Bot size={18} aria-hidden /> Minta <Term>agent</Term> menyusun
+        <Bot size={18} aria-hidden />{' '}
+        <span>
+          Minta <Term>agent</Term> menyusun
+        </span>
       </Link>
       <Button
         variant="outline"
@@ -70,7 +73,7 @@ export function NextTab({
         </Notice>
       )}
       {plan ? (
-        <Card className="p-4 sm:p-5">
+        <Card className="max-w-3xl p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-ink-900">{formatFullDay(next.date)}</h2>
             <Badge tone="success">Disetujui {plan.approver?.full_name}</Badge>
@@ -88,8 +91,12 @@ export function NextTab({
                   <span className="text-ink-900">
                     {i.product.name}
                     {i.order_qty > 0 && (
-                      <span className="block text-xs text-ink-500">
-                        termasuk {formatNumber(i.order_qty)} untuk pesanan
+                      <span
+                        className={`block text-xs ${i.final_qty < i.order_qty ? 'font-medium text-accent-700' : 'text-ink-500'}`}
+                      >
+                        {i.final_qty < i.order_qty
+                          ? `kurang dari pesanan (${formatNumber(i.order_qty)}), sisanya harus dari sisa hari ini`
+                          : `termasuk ${formatNumber(i.order_qty)} untuk pesanan`}
                       </span>
                     )}
                   </span>

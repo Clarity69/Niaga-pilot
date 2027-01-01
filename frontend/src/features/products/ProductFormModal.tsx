@@ -90,6 +90,7 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
   return (
     <Modal
       open
+      form
       onClose={onClose}
       title={product ? 'Ubah produk' : 'Tambah produk'}
       footer={
