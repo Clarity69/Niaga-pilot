@@ -1,10 +1,16 @@
 import { Term } from '../components/ui/Term';
-import type { Channel, MovementType, PoStatus } from './types';
+import type { PaymentMethod, Channel, MovementType, PoStatus } from './types';
 
 export const CHANNEL_LABEL: Record<Channel, React.ReactNode> = {
   offline: 'Toko (langsung)',
   whatsapp: <Term>WhatsApp</Term>,
   online: <Term>Online</Term>,
+};
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  cash: 'Tunai',
+  qris: 'QRIS',
+  transfer: 'Transfer',
 };
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {

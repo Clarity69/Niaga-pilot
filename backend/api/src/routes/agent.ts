@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { callAi } from '../lib/aiService.js';
+import { aiMode, callAi } from '../lib/aiService.js';
 import { audit } from '../lib/audit.js';
+import { expirePending } from '../lib/production.js';
 import { unwrap } from '../lib/db.js';
 import { HttpError } from '../lib/http.js';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -36,9 +37,30 @@ async function agentQuota(businessId: string) {
   };
 }
 
+/**
+ * Run yang berhenti tanpa kabar (layanan AI mati atau di-restart) tidak boleh mengunci agent selamanya.
+ * Batas kerja agent 2 menit, jadi 5 menit tanpa perubahan berarti sudah berhenti. Dipanggil juga saat
+ * riwayat dibaca, karena tombol "Jalankan agent" terkunci selama masih ada run aktif.
+ */
+async function failStaleRuns(businessId: string) {
+  unwrap(
+    await supabaseAdmin
+      .from('agent_runs')
+      .update({
+        status: 'failed',
+        error: 'Agent berhenti sebelum selesai. Jalankan ulang instruksi.',
+      })
+      .eq('business_id', businessId)
+      .in('status', ['planning', 'running'])
+      .lt('updated_at', new Date(Date.now() - 5 * 60_000).toISOString())
+      .select('id'),
+  );
+}
+
 // GET /api/agent/quota → sisa instruksi jam ini (ditampilkan di Agent Workspace)
 agentRouter.get('/quota', async (req, res) => {
-  res.json({ data: await agentQuota(req.auth!.businessId) });
+  const [quota, mode] = await Promise.all([agentQuota(req.auth!.businessId), aiMode()]);
+  res.json({ data: { ...quota, mode } });
 });
 
 const RUN_FIELDS = 'id, instruction, status, plan, summary, error, user_id, created_at, updated_at';
@@ -58,6 +80,8 @@ agentRouter.post('/runs', requireRole('owner'), async (req, res) => {
       .strict(),
     req.body,
   );
+
+  await Promise.all([expirePending(auth.businessId), failStaleRuns(auth.businessId)]);
 
   // Satu run aktif per usaha: mencegah aksi ganda dan pemborosan kuota LLM.
   const { data: active } = await supabaseAdmin
@@ -106,6 +130,7 @@ agentRouter.get('/runs', async (req, res) => {
     z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
     req.query,
   );
+  await failStaleRuns(req.auth!.businessId);
   const data = unwrap(
     await supabaseAdmin
       .from('agent_runs')
@@ -121,6 +146,7 @@ agentRouter.get('/runs', async (req, res) => {
 agentRouter.get('/runs/:id', async (req, res) => {
   const { id } = parse(idParam, req.params);
   const businessId = req.auth!.businessId;
+  await Promise.all([expirePending(businessId), failStaleRuns(businessId)]);
   const run = unwrap(
     await supabaseAdmin
       .from('agent_runs')
@@ -140,7 +166,7 @@ agentRouter.get('/runs/:id', async (req, res) => {
     supabaseAdmin
       .from('pending_actions')
       .select(
-        'id, action_type, payload, reason_from_agent, status, decision_note, decided_at, executed_at, result, created_at',
+        'id, action_type, payload, reason_from_agent, status, decision_note, decided_at, executed_at, result, created_at, expires_at',
       )
       .eq('run_id', id)
       .eq('business_id', businessId)

@@ -1,185 +1,247 @@
-import { AlertTriangle, Package, Receipt, Wallet } from '../components/icons';
-import { useState } from 'react';
+import { lazy, Suspense } from 'react';
+import { Link, Navigate } from 'react-router';
 import { useAuth } from '../auth/useAuth';
+import { Bot, Hand, Package, Receipt, Trash2, Wallet } from '../components/icons';
 import { Card } from '../components/ui/Card';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { Select } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
-import { AttentionCard } from '../features/dashboard/AttentionCard';
-import { CategoryBars } from '../features/dashboard/CategoryBars';
+import { Term } from '../components/ui/Term';
+import { usePending } from '../features/approvals/pending-context';
 import { ChartCard } from '../features/dashboard/ChartCard';
 import { CriticalStockList } from '../features/dashboard/CriticalStockList';
 import { KpiCard } from '../features/dashboard/KpiCard';
 import { TopProductsChart } from '../features/dashboard/TopProductsChart';
-import { TrendChart } from '../features/dashboard/TrendChart';
-import { WeeklyBars } from '../features/dashboard/WeeklyBars';
 import { useApi } from '../hooks/useApi';
-import { formatDate, formatNumber, formatRupiah } from '../lib/format';
+import { useRefresh } from '../hooks/useRefresh';
+import { ASK_PLAN } from '../lib/agentSuggestions';
+import { formatDate, formatFullDay, formatNumber, formatRupiah } from '../lib/format';
+import { env } from '../lib/env';
 import type {
   AnalyticsSummary,
-  CategorySales,
+  ProductionDay,
+  ProductionToday,
   StockoutRow,
   TopProduct,
-  TrendPoint,
 } from '../lib/types';
 
-const PERIODS = [7, 30, 90];
+const LegacyCharts = lazy(() => import('../features/dashboard/LegacyCharts'));
 
-/**
- * Dashboard (DESIGN.md §4): kartu "minggu ini" (status, aksi, 4 KPI vs 7 hari sebelumnya), tren omzet,
- * produk terlaris, porsi kategori, stok kritis, dan kartu "Tanya Agent".
- * Semua angka dihitung fungsi SQL yang sama dengan yang dipakai agent.
- */
+const cta =
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-on-primary hover:bg-primary-700';
+
+/** Satu langkah berikutnya untuk pemilik, dipilih dari keadaan hari ini. */
+function NextStep({ day, pending }: { day: ProductionToday; pending: number }) {
+  const next = formatFullDay(day.next.date);
+  const ask = `/agent?instruksi=${encodeURIComponent(ASK_PLAN)}`;
+  const stale = day.unclosed_day !== null && day.unclosed_day < day.date;
+  let title = `Rencana ${next} sudah siap`;
+  let text = `${formatNumber(
+    day.next.approved?.items.reduce((s, i) => s + i.final_qty, 0) ?? 0,
+  )} buah, disetujui. Karyawan sudah bisa melihatnya.`;
+  let action = (
+    <Link to="/produksi" className={cta}>
+      Lihat produksi
+    </Link>
+  );
+  if (pending > 0) {
+    title = 'Ada rencana yang menunggu keputusan Anda';
+    text = 'Periksa jumlahnya, koreksi bila perlu, lalu setujui.';
+    action = (
+      <Link to="/persetujuan" className={cta}>
+        <Hand size={16} aria-hidden /> Tinjau rencana
+      </Link>
+    );
+  } else if (stale) {
+    title = `${formatFullDay(day.unclosed_day!)} belum ditutup`;
+    text = 'Sisa hari itu belum dihitung, jadi saran berikutnya bisa terlalu banyak.';
+  } else if (day.next.approved && day.next.orders_changed) {
+    title = `Pesanan berubah setelah rencana ${next} disetujui`;
+    text = 'Susun ulang supaya pesanan itu ikut dihitung.';
+    action = (
+      <Link to={ask} className={cta}>
+        <Bot size={16} aria-hidden /> Susun ulang
+      </Link>
+    );
+  } else if (!day.next.approved) {
+    title = `Tentukan produksi ${next}`;
+    text = day.closed_today
+      ? 'Sisa hari ini sudah dihitung. Rencana siap disusun.'
+      : 'Lebih tepat disusun setelah karyawan menutup hari, tetapi bisa dimulai sekarang.';
+    action = (
+      <Link to={ask} className={cta}>
+        <Bot size={16} aria-hidden /> Minta <Term>agent</Term> menyusun
+      </Link>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
+        <p className="mt-1 text-sm text-ink-500">{text}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Ringkasan pemilik: langkah berikutnya, angka 7 hari, dan seberapa pas produksinya. */
 export default function DashboardPage() {
-  const { me } = useAuth();
-  const [period, setPeriod] = useState(30);
+  const { isOwner } = useAuth();
+  return isOwner ? <OwnerDashboard /> : <Navigate to="/kasir" replace />;
+}
 
+function OwnerDashboard() {
+  const { me } = useAuth();
+  const { count } = usePending();
+  const day = useApi<{ data: ProductionToday }>('/api/production/today');
   const summary = useApi<{ data: AnalyticsSummary }>('/api/analytics/summary?days=7');
-  const trend = useApi<{ data: TrendPoint[] }>(`/api/analytics/trend?days=${period}`);
-  const week = useApi<{ data: TrendPoint[] }>('/api/analytics/trend?days=7');
-  const top = useApi<{ data: TopProduct[] }>(`/api/analytics/top-products?days=${period}&limit=6`);
-  const categories = useApi<{ data: CategorySales[] }>(`/api/analytics/by-category?days=${period}`);
+  const history = useApi<{ data: ProductionDay[] }>('/api/production/history?days=7');
+  const top = useApi<{ data: TopProduct[] }>('/api/analytics/top-products?days=7&limit=6');
   const stockout = useApi<{ data: StockoutRow[] }>('/api/analytics/stockout?days=14');
+  useRefresh(day.reload);
 
   const s = summary.data?.data;
-  const firstName = me?.user.fullName.split(' ')[0] ?? '';
-  const loadingKpi = summary.loading && !s;
+  const loading = summary.loading && !s;
+  const rows = history.data?.data ?? [];
+  const closed = rows.filter((r) => r.closed);
+  const made = closed.reduce((a, r) => a + r.produced, 0);
+  const wasted = closed.reduce((a, r) => a + (r.wasted ?? 0), 0);
+  const products = [...new Set(rows.map((r) => r.product_id))].map((id) => {
+    const mine = closed.filter((r) => r.product_id === id);
+    return {
+      id,
+      name: rows.find((r) => r.product_id === id)!.name,
+      wasted: mine.reduce((a, r) => a + (r.wasted ?? 0), 0),
+      made: mine.reduce((a, r) => a + r.produced, 0),
+      soldOut: mine.filter((r) => r.sold + r.sold_order > 0 && !r.kept && !r.wasted).length,
+    };
+  });
+  const over = products
+    .filter((p) => p.wasted > 0)
+    .sort((a, b) => b.wasted - a.wasted)
+    .slice(0, 4);
+  const under = products
+    .filter((p) => p.soldOut > 0)
+    .sort((a, b) => b.soldOut - a.soldOut)
+    .slice(0, 4);
+  const error = day.error ?? summary.error ?? history.error;
 
   return (
     <>
       <PageHeader
-        title={<>Halo, {firstName}</>}
-        description={
-          <>
-            Ringkasan {me?.business.name}, {formatDate(new Date())}
-          </>
-        }
-        actions={
-          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink-500">
-            Periode grafik
-            <Select
-              value={period}
-              onChange={(e) => setPeriod(Number(e.target.value))}
-              className="w-36"
-            >
-              {PERIODS.map((p) => (
-                <option key={p} value={p}>
-                  {p} hari terakhir
-                </option>
-              ))}
-            </Select>
-          </label>
-        }
+        title={<>Halo, {me?.user.fullName.split(' ')[0]}</>}
+        description={`${me?.business.name}, ${formatDate(new Date())}`}
       />
-
-      {summary.error && (
+      {error && (
         <div className="mb-6">
-          <ErrorBanner message={summary.error} onRetry={summary.reload} />
+          <ErrorBanner
+            message={error}
+            onRetry={() => {
+              day.reload();
+              summary.reload();
+              history.reload();
+            }}
+          />
         </div>
       )}
-      <AttentionCard
-        summary={s}
-        stock={stockout.data?.data}
-        failed={!!summary.error || !!stockout.error}
+      <section
+        aria-label="Langkah berikutnya"
+        className="mb-6 overflow-hidden rounded-2xl border border-border bg-surface"
       >
-        <section
-          aria-label="Angka 7 hari terakhir"
-          className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-4"
-        >
+        {day.data ? (
+          <NextStep day={day.data.data} pending={count} />
+        ) : (
+          !day.error && <Skeleton className="m-6 h-12" />
+        )}
+        <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             icon={Wallet}
             emphasis
             href="/penjualan"
             hrefLabel="Penjualan"
             label="Omzet 7 hari terakhir"
-            loading={loadingKpi}
+            loading={loading}
             value={s && formatRupiah(Number(s.revenue))}
             current={s && Number(s.revenue)}
             previous={s && Number(s.revenue_prev)}
           />
           <KpiCard
             icon={Receipt}
-            label="Transaksi"
-            loading={loadingKpi}
+            label="Order"
+            loading={loading}
             value={s && formatNumber(s.transactions)}
             current={s?.transactions}
             previous={s?.transactions_prev}
           />
           <KpiCard
             icon={Package}
-            label="Produk terjual"
-            loading={loadingKpi}
+            label="Barang terjual"
+            loading={loading}
             value={s && formatNumber(s.units)}
             current={s?.units}
             previous={s?.units_prev}
           />
           <KpiCard
-            icon={AlertTriangle}
-            label="Produk stok kritis"
-            loading={loadingKpi}
-            tone={s && s.critical_stock > 0 ? 'danger' : 'default'}
-            value={s && formatNumber(s.critical_stock)}
+            icon={Trash2}
+            href="/produksi"
+            hrefLabel="Produksi"
+            label="Dibuang 7 hari terakhir"
+            loading={history.loading && !history.data}
+            value={history.data && `${formatNumber(wasted)} buah`}
             footnote={
-              s &&
-              (s.out_of_stock > 0
-                ? `${formatNumber(s.out_of_stock)} di antaranya sudah habis`
-                : s.critical_stock > 0
-                  ? 'Perlu segera direstok'
-                  : 'Semua stok aman')
+              made > 0
+                ? `${Math.round((wasted / made) * 100)}% dari ${formatNumber(made)} dibuat`
+                : 'Belum ada tutup hari'
             }
           />
-        </section>
-      </AttentionCard>
+        </div>
+      </section>
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-12">
-        <ChartCard
-          className="xl:col-span-5"
-          title="Omzet per hari"
-          subtitle="7 hari terakhir. Pilih batang untuk melihat nilainya."
-          height="h-64"
-          loading={week.loading && !week.data}
-          error={week.error}
-          onRetry={week.reload}
-        >
-          {week.data && <WeeklyBars data={week.data.data} />}
-        </ChartCard>
-        <Card className="p-5 xl:col-span-7">
-          <h2 className="text-lg font-semibold text-ink-900">Stok kritis & perkiraan habis</h2>
-          <p className="mb-2 text-xs text-ink-500">
-            Perkiraan dari rata-rata penjualan 14 hari terakhir.
-          </p>
-          {stockout.error ? (
-            <ErrorBanner message={stockout.error} onRetry={stockout.reload} />
-          ) : stockout.loading && !stockout.data ? (
-            <div className="flex flex-col gap-3 py-2">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (
-            stockout.data && <CriticalStockList rows={stockout.data.data} />
-          )}
-        </Card>
-      </div>
-
-      <div className="mb-6">
-        <ChartCard
-          title="Tren omzet harian"
-          subtitle={`${period} hari terakhir`}
-          loading={trend.loading && !trend.data}
-          error={trend.error}
-          onRetry={trend.reload}
-        >
-          {trend.data && <TrendChart data={trend.data.data} />}
-        </ChartCard>
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        {[
+          {
+            title: 'Paling banyak dibuang',
+            hint: '7 hari terakhir. Kandidat untuk dikurangi.',
+            rows: over.map((p) => ({
+              ...p,
+              text: `${formatNumber(p.wasted)} dari ${formatNumber(p.made)}`,
+            })),
+            empty: 'Tidak ada yang dibuang.',
+          },
+          {
+            title: 'Paling sering habis',
+            hint: 'Habis sebelum tutup, jadi permintaannya bisa lebih tinggi dari yang tercatat.',
+            rows: under.map((p) => ({ ...p, text: `${formatNumber(p.soldOut)} hari` })),
+            empty: 'Tidak ada yang habis.',
+          },
+        ].map((b) => (
+          <Card key={b.title} className="p-5">
+            <h2 className="text-lg font-semibold text-ink-900">{b.title}</h2>
+            <p className="mb-2 text-xs text-ink-500">{b.hint}</p>
+            {!history.data ? (
+              <Skeleton className="h-32 w-full" />
+            ) : b.rows.length === 0 ? (
+              <p className="py-4 text-sm text-ink-500">{b.empty}</p>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {b.rows.map((p) => (
+                  <li key={p.id} className="flex justify-between gap-3 py-2.5">
+                    <span className="text-ink-900">{p.name}</span>
+                    <span className="font-semibold tabular-nums">{p.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ))}
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <ChartCard
           title="Produk terlaris"
           height="h-auto"
-          subtitle={`Berdasarkan omzet, ${period} hari terakhir`}
+          subtitle="Berdasarkan omzet, 7 hari terakhir"
           loading={top.loading && !top.data}
           error={top.error}
           onRetry={top.reload}
@@ -188,17 +250,25 @@ export default function DashboardPage() {
             <TopProductsChart data={top.data.data.filter((p) => Number(p.revenue) > 0)} />
           )}
         </ChartCard>
-        <ChartCard
-          title="Penjualan per kategori"
-          height="h-auto"
-          subtitle={`Porsi omzet, ${period} hari terakhir`}
-          loading={categories.loading && !categories.data}
-          error={categories.error}
-          onRetry={categories.reload}
-        >
-          {categories.data && <CategoryBars data={categories.data.data} />}
-        </ChartCard>
+        <Card className="p-5">
+          <h2 className="text-lg font-semibold text-ink-900">Stok minuman & barang lain</h2>
+          <p className="mb-2 text-xs text-ink-500">
+            Yang perlu dibeli lagi, dari rata-rata penjualan 14 hari.
+          </p>
+          {stockout.error ? (
+            <ErrorBanner message={stockout.error} onRetry={stockout.reload} />
+          ) : !stockout.data ? (
+            <Skeleton className="h-32 w-full" />
+          ) : (
+            <CriticalStockList rows={stockout.data.data} />
+          )}
+        </Card>
       </div>
+      {env.legacy && (
+        <Suspense fallback={null}>
+          <LegacyCharts />
+        </Suspense>
+      )}
     </>
   );
 }

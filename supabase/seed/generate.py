@@ -1,80 +1,83 @@
 """
-Generator data demo NiagaPilot (AGENT.md §8) — berbasis data ASLI Hugo Rumah Arem Arem, Bontang.
+Generator data demo NiagaPilot. SELURUH data di sini SINTETIS.
 
-Sumber data:
-  * ASLI (data/hugo_pos.json, diekstrak dari backup aplikasi kasir NEXPOS lewat extract_nexpos.py):
-      katalog 27 produk, harga jual, harga modal minuman, dan 186 transaksi 1–19 Des 2026
-      (±3 minggu, toko tutup hari Minggu; transaksi hari berjalan diabaikan). Dipakai apa adanya, hanya digeser per minggu utuh
-      supaya tetap berakhir dalam 7 hari terakhir (hari dalam seminggu tidak berubah).
-  * DILENGKAPI (data kosong/kurang di kasir): kategori yang kosong, perbaikan ejaan nama, SKU yang
-      hilang, harga modal arem-arem & camilan (±55–63% harga jual), satuan, stok minimum, supplier,
-      dan pelanggan. Semua data pribadi (pelanggan, kontak supplier, akun demo) FIKTIF (Faker id_ID).
-  * SINTETIS: riwayat sebelum data asli (sampai 90 hari) dan hari-hari setelahnya, dibangkitkan dengan
-      mengambil ulang keranjang belanja asli (komposisi produk, jumlah, jam ramai) — plus SKENARIO DEMO:
-      - 2 arem-arem terlaris kehabisan stok beberapa hari terakhir (kiriman mitra terlambat)
-      - minuman yang dulu laku kini tidak terjual >3 minggu (dari data asli: hampir tidak laku)
+Tidak ada transaksi, pelanggan, harga modal, atau catatan produksi dari toko sungguhan. Nama produk hanya
+contoh menu usaha arem-arem; jumlah, harga modal, pemesan, dan akun dibangkitkan oleh kode ini.
 
-Data pribadi dari backup (nama pemilik, telepon, alamat, PIN, WiFi) TIDAK pernah dipakai.
-Hasil deterministik untuk SEED yang sama, dengan tanggal relatif terhadap hari dijalankan.
+Isi: 60 hari kegiatan (tutup hari Minggu) dengan rencana, produksi, penjualan, tutup hari, dan pesanan khusus.
+Skenario yang sengaja dibuat supaya mudah diperagakan:
+  * Arem Tuna Pedas Kemangi habis pada beberapa hari terakhir (permintaan lebih tinggi dari yang tercatat).
+  * Arem Bukhari terlalu banyak dibuat, jadi sering terbuang.
+  * Ada pesanan Snack Box untuk hari produksi berikutnya.
+  * Hari ini belum ditutup, supaya alur tutup hari → rencana besok bisa dijalankan sendiri.
 
-Pemakaian:
-  python generate.py --dry-run      # simulasi + ringkasan, tanpa menyentuh database
-  python generate.py                # reset & isi ulang data demo di Supabase
+Pemakaian (dari folder utama proyek, lihat PETUNJUK.md):
+  node scripts/isi-demo.mjs             # isi data demo; minta konfirmasi bila data demo sudah ada
+  node scripts/isi-demo.mjs --dry-run   # ringkasan saja, tanpa menyentuh database
 
-Butuh env SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY (isi dengan secret key sb_secret_...;
-dibaca juga dari backend/api/.env).
-Menjalankan ulang = reset data demo (bisnis demo dihapus lalu dibuat ulang; akun demo dipertahankan).
+Yang disentuh di database HANYA usaha demo dengan DEMO_BUSINESS_ID dan tiga akun demo di bawah.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import os
 import random
 import sys
 import time as _time
 import uuid
-from collections import Counter, defaultdict
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from faker import Faker
+SEED = 2027
+DAYS = 60
+TZ = ZoneInfo("Asia/Makassar")
+BUSINESS_ID = "5a1d0000-0000-4000-8000-000000000027"
+BUSINESS = {"id": BUSINESS_ID, "name": "Rumah Arem Contoh", "city": "Bontang"}
 
-SEED = 2026
-DAYS = 90
-TZ = ZoneInfo("Asia/Makassar")  # Bontang = WITA (UTC+8)
-DEMO_BUSINESS_ID = "5a1d0000-0000-4000-8000-000000000001"
-REAL = json.loads((Path(__file__).with_name("data") / "hugo_pos.json").read_text())
+ACCOUNTS = {
+    "owner": ("pemilik.demo@example.com", "Sari (Pemilik)", "owner"),
+    "staff1": ("dimas.demo@example.com", "Dimas (Karyawan)", "staff"),
+    "staff2": ("rani.demo@example.com", "Rani (Karyawan)", "staff"),
+}
 
-DEMO_OWNER = {
-    "email": os.getenv("DEMO_OWNER_EMAIL", "demo.owner@example.com"),
-    "password": os.getenv("DEMO_OWNER_PASSWORD", "DemoOwner2026!"),
-    "full_name": "Sari Wulandari",
-    "role": "owner",
-}
-DEMO_STAFF = {
-    "email": os.getenv("DEMO_STAFF_EMAIL", "demo.staff@example.com"),
-    "password": os.getenv("DEMO_STAFF_PASSWORD", "DemoStaff2026!"),
-    "full_name": "Dimas Pratama",
-    "role": "staff",
-}
+# nama, kategori, harga, modal, satuan, bobot laku, dibuat sendiri?
+CATALOG = [
+    ("Arem Ayam Gurih", "Arem-arem", 8000, 4500, "buah", 16, True),
+    ("Arem Tuna Pedas Kemangi", "Arem-arem", 8000, 4700, "buah", 14, True),
+    ("Arem Mie", "Arem-arem", 8000, 4200, "buah", 10, True),
+    ("Arem Bukhari", "Arem-arem", 8000, 4700, "buah", 6, True),
+    ("Arem Hati Sapi Lombok Ijo", "Arem-arem", 10000, 6000, "buah", 5, True),
+    ("Arem Daging Kreni", "Arem-arem", 12000, 7000, "buah", 4, True),
+    ("Lemper Ayam", "Kue", 5000, 2800, "buah", 8, True),
+    ("Risoles Mayo", "Kue", 5000, 2700, "buah", 9, True),
+    ("Dadar Gulung", "Kue", 4000, 2000, "buah", 7, True),
+    ("Kue Lumpur", "Kue", 4000, 2100, "buah", 5, True),
+    ("Es Teh", "Minuman", 8000, 3000, "gelas", 7, False),
+    ("Kopi Susu Aren", "Minuman", 18000, 9000, "gelas", 4, False),
+    ("Americano", "Minuman", 15000, 6000, "gelas", 2, False),
+    ("Air Mineral", "Minuman", 5000, 2500, "botol", 6, False),
+]
+# Produksi dibanding permintaan rata-rata (1.0 = pas). Selain daftar ini 1.2.
+BIAS = {"Arem Tuna Pedas Kemangi": 0.9, "Arem Bukhari": 2.6}
+CUSTOMERS = ["Bu Ratna", "Pak Hendra", "Kantor Kelurahan (contoh)", "Bu Lestari", "Panitia Arisan (contoh)", "Pak Yusuf"]
 
 rng = random.Random(SEED)
-fake = Faker("id_ID")
-Faker.seed(SEED)
 
 
 def new_id() -> str:
-    """UUID v4 deterministik dari RNG ber-seed."""
     return str(uuid.UUID(int=rng.getrandbits(128), version=4))
 
 
+def at(day: date, hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(day, time(hour, minute), tzinfo=TZ)
+
+
 def poisson(lam: float) -> int:
-    """Sampel Poisson (algoritma Knuth) — cukup untuk lam kecil-menengah."""
     limit, k, p = math.exp(-lam), 0, 1.0
     while True:
         p *= rng.random()
@@ -83,448 +86,235 @@ def poisson(lam: float) -> int:
         k += 1
 
 
-# ---------------------------------------------------------------------------
-# Master data: katalog asli + pelengkap
-# ---------------------------------------------------------------------------
-
-# Supplier FIKTIF (backup kasir tidak menyimpan supplier)
-SUPPLIERS = {
-    "arem": ("Dapur Mitra Arem-Arem Bontang", True),
-    "minuman": ("Grosir Bahan Minuman Bontang Baru", True),
-    "kopi": ("Kopi Sangrai Mahakam (Samarinda)", False),
-    "es": ("Depot Es Kristal Bontang", True),  # bahan baku: es batu (sintetis)
-}
-
-# Kategori kasir → kategori rapi; produk tanpa kategori diisi berdasarkan jenisnya
-CATEGORY_MAP = {"KopSus": "Kopi Susu", "coffe": "Kopi", "Non Coffe": "Non-Kopi", "Tea series": "Teh", "Arem": "Arem-arem"}
-CATEGORY_FIX = {"Arem Tuna Pedas": "Arem-arem", "Tahu Kribo": "Camilan & Paket", "Snack Box": "Camilan & Paket",
-                "Leci Tea": "Teh"}
-NAME_FIX = {"Coffe": "Coffee", "Caremel": "Caramel", "Seasalt": "Sea Salt"}
-SKU_FIX = {"Tahu Kribo": "C001", "Snack Box": "C002"}  # SKU kosong / tidak konsisten di kasir
-# Harga modal yang kosong (0) di kasir: perkiraan HPP makanan rumahan
-COST_FILL = {"Arem Mie": 4500, "Arem Tuna Pedas": 4800, "Arem Ayam Gurih": 4600, "Arem Hati Sapi": 6000,
-             "Arem Bukhari": 4800, "Arem Daging Kreni": 6900, "Tahu Kribo": 5800, "Snack Box": 24000, "Air Mineral": 3000}
-UNIT = {"Lainnya": "botol", "Arem-arem": "pcs", "Camilan & Paket": "porsi", "Kopi": "cup", "Kopi Susu": "cup", "Non-Kopi": "cup", "Teh": "cup"}
-SUPPLIER_OF = {"Lainnya": "minuman", "Arem-arem": "arem", "Camilan & Paket": "arem", "Kopi": "kopi", "Kopi Susu": "kopi", "Non-Kopi": "minuman",
-               "Teh": "minuman"}
-# Nama & harga mengikuti menu resmi toko (papan menu Arem-Arem & Minuman, Des 2026).
-# Varian kopi susu di kasir dipertahankan sebagai produk terpisah dengan awalan "Kopsus".
-MENU_NAME = {
-    "Arem Hati Sapi": "Arem Hati Sapi Lombok Ijo",
-    "Arem Tuna Pedas": "Arem Tuna Pedas Kemangi",
-    "Butterscotch Sea Salt Caramel": "Butterscotch Sea Salt",
-    "Aren Coffee": "Kopsus Aren",
-    "Butterscotch Coffee": "Kopsus Butterscotch",
-    "Caramel Coffee": "Kopsus Caramel",
-    "Hazelnut Coffee": "Kopsus Hazelnut",
-    "Hugo Coffee": "Kopsus Hugo",
-    "Pandan Coffee": "Kopsus Pandan",
-    "Pistachio Coffee": "Kopsus Pistachio",
-    "Taro Latte": "Taro",
-    "Matcha Latte": "Matcha",
-    "Choco Latte": "Coklat",
-}
-MENU_PRICE = {"Arem Daging Kreni": 12000}  # kasir masih Rp11.000; transaksi lama tetap memakai harga lamanya
-CATEGORY_OVERRIDE = {"Air Mineral": "Lainnya"}
-# Bahan baku: dibeli & dipantau stoknya, tidak dijual. Pemakaian es ±0,3 kg per minuman + 1 kg/hari.
-ICE_KG_PER_DRINK = 0.3
-HEROES = ("Arem Ayam Gurih", "Arem Tuna Pedas")  # 2 terlaris di data asli → skenario stok habis
-
-# Pusat perkiraan kelurahan di Bontang (sintetis, cukup untuk peta demo) + bobot sebaran pelanggan.
-AREAS = [
-    ("Bontang Baru", 0.1290, 117.4980, 14),
-    ("Api-Api", 0.1350, 117.4900, 12),
-    ("Tanjung Laut", 0.1300, 117.5100, 12),
-    ("Tanjung Laut Indah", 0.1360, 117.5080, 9),
-    ("Berbas Tengah", 0.1200, 117.5050, 8),
-    ("Berbas Pantai", 0.1180, 117.5150, 6),
-    ("Gunung Elai", 0.1400, 117.4850, 8),
-    ("Gunung Telihan", 0.1210, 117.4850, 7),
-    ("Belimbing", 0.1250, 117.4700, 5),
-    ("Kanaan", 0.1150, 117.4650, 4),
-    ("Satimpo", 0.1100, 117.5000, 4),
-    ("Bontang Kuala", 0.1420, 117.5130, 5),
-    ("Loktuan", 0.1640, 117.4870, 4),
-    ("Guntung", 0.1800, 117.4780, 2),
-]
-
-
 @dataclass
 class Product:
     id: str
-    pos_id: int
     sku: str
     name: str
     category: str
     price: int
     cost: int
     unit: str
-    supplier_key: str
-    kind: str = "normal"  # hero | slow | normal | raw (bahan baku)
-    daily: float = 0.0  # rata-rata terjual per hari buka (data asli)
-    min_stock: int = 0
-    reorder_qty: int = 0
+    weight: float
+    produced: bool
     stock: int = 0
-    last_sold: date | None = None
 
 
 @dataclass
 class Dataset:
-    business: dict
-    suppliers: list[dict] = field(default_factory=list)
     products: list[Product] = field(default_factory=list)
-    customers: list[dict] = field(default_factory=list)
-    sales: list[dict] = field(default_factory=list)
-    sale_items: list[dict] = field(default_factory=list)
-    movements: list[dict] = field(default_factory=list)
-    real_days: tuple[date, date] | None = None
-    real_count: int = 0
+    rows: dict[str, list[dict]] = field(default_factory=lambda: defaultdict(list))
+
+    def add(self, table: str, **row) -> dict:
+        row = {"id": new_id(), "business_id": BUSINESS_ID, **row}
+        self.rows[table].append(row)
+        return row
 
 
-def at(day: date, hour: int, minute: int = 0) -> datetime:
-    return datetime.combine(day, time(hour, minute), tzinfo=TZ)
+def is_open(day: date) -> bool:
+    return day.weekday() != 6  # Minggu tutup
 
 
-def clean_name(name: str) -> str:
-    for wrong, right in NAME_FIX.items():
-        name = name.replace(wrong, right)
-    return name
+def next_open(day: date) -> date:
+    day += timedelta(days=1)
+    while not is_open(day):
+        day += timedelta(days=1)
+    return day
 
 
-def build_products() -> list[Product]:
-    units = Counter()
-    for s in REAL["sales"]:
-        for i in s["items"]:
-            units[i["pos_product_id"]] += i["qty"]
-    open_days = len({datetime.fromisoformat(s["at"]).astimezone(TZ).date() for s in REAL["sales"]})
-    products = []
-    for r in REAL["products"]:
-        cat = CATEGORY_OVERRIDE.get(r["name"]) or CATEGORY_FIX.get(r["name"]) or CATEGORY_MAP.get(r["category"] or "", "Non-Kopi")
-        name = clean_name(r["name"])
-        name = MENU_NAME.get(name, name)
-        p = Product(
-            id=new_id(),
-            pos_id=r["pos_id"],
-            sku=SKU_FIX.get(r["name"], r["sku"]),
-            name=name,
-            category=cat,
-            price=MENU_PRICE.get(name, r["price"]),
-            cost=r["cost"] or COST_FILL.get(r["name"], round(r["price"] * 0.6, -2)),
-            unit="botol" if r["name"] == "Air Mineral" else ("box" if r["name"] == "Snack Box" else UNIT[cat]),
-            supplier_key="minuman" if r["name"] == "Air Mineral" else SUPPLIER_OF[cat],
-            daily=units[r["pos_id"]] / open_days,
-        )
-        p.kind = "hero" if r["name"] in HEROES else "slow" if p.category in ("Kopi", "Kopi Susu", "Non-Kopi", "Teh") and units[r["pos_id"]] <= 1 else "normal"
-        if p.kind == "slow":
-            p.min_stock, p.reorder_qty, p.stock = 5, 0, rng.randint(24, 36)
-        else:
-            p.min_stock = max(5, math.ceil(p.daily * 2))  # ±2 hari penjualan
-            p.reorder_qty = max(12, math.ceil(p.daily * 6))  # ±1 minggu (6 hari buka)
-            p.stock = p.reorder_qty
-        products.append(p)
-    ice = Product(id=new_id(), pos_id=-1, sku="B001", name="Es Batu", category="Bahan baku", price=0, cost=2500,
-                  unit="kg", supplier_key="es", kind="raw")
-    ice.min_stock, ice.reorder_qty, ice.stock = 4, 15, 15
-    products.append(ice)
-    return products
-
-
-# ---------------------------------------------------------------------------
-# Simulasi: riwayat sintetis + data asli + skenario demo
-# ---------------------------------------------------------------------------
-
-
-def simulate(owner_id: str | None, staff_id: str | None) -> Dataset:
+def simulate(users: dict[str, str | None]) -> Dataset:
     now = datetime.now(TZ)
     today = now.date()
-    start = today - timedelta(days=DAYS - 1)
+    start = today - timedelta(days=DAYS)
+    ds = Dataset()
+    for n, (name, cat, price, cost, unit, weight, made) in enumerate(CATALOG, 1):
+        ds.products.append(Product(new_id(), f"{cat[0]}{n:03d}", name, cat, price, cost, unit, weight, made))
+    made = [p for p in ds.products if p.produced]
+    arem = [p for p in made if p.category == "Arem-arem"]
+    kue = [p for p in made if p.category == "Kue"]
+    staff = [users["staff1"], users["staff2"]]
 
-    ds = Dataset(business={"id": DEMO_BUSINESS_ID, **REAL["business"]})
-    for key, (name, is_local) in SUPPLIERS.items():
-        ds.suppliers.append({"id": new_id(), "business_id": DEMO_BUSINESS_ID, "name": name,
-                             "contact": fake.phone_number(), "email": f"{key}.supplier@example.com",
-                             "webhook_url": None, "is_local": is_local})
-    ds.products = build_products()
-    by_pos = {p.pos_id: p for p in ds.products}
+    def move(p: Product, kind: str, qty: int, note: str, ts: datetime, by) -> None:
+        ds.add("stock_movements", product_id=p.id, type=kind, qty=qty, note=note, created_by=by, created_at=ts.isoformat())
+        p.stock += qty if kind in ("in", "adjust") else -qty
 
-    for _ in range(150):
-        area, lat, lng, _w = rng.choices(AREAS, weights=[a[3] for a in AREAS])[0]
-        ds.customers.append({"id": new_id(), "business_id": DEMO_BUSINESS_ID, "name": fake.name(),
-                             "phone": fake.phone_number(), "area": area,
-                             "lat": round(lat + rng.gauss(0, 0.0035), 6), "lng": round(lng + rng.gauss(0, 0.0035), 6)})
-    cust_weights = [min(rng.paretovariate(1.5), 4.0) for _ in ds.customers]
+    def sell(ts: datetime, lines: list[tuple[Product, int, float]], total: float, by, channel: str, pay: str,
+             customer: str | None = None, order_id: str | None = None) -> None:
+        short = any(p.stock < q for p, q, _ in lines)
+        cash = float(math.ceil(total / 10000) * 10000) if pay == "cash" and not order_id else None
+        s = ds.add("sales", channel=channel, total=total, created_by=by, created_at=ts.isoformat(), payment_method=pay,
+                   cash_received=cash, customer_name=customer, special_order_id=order_id, stock_warning=short)
+        for p, q, price in lines:
+            ds.add("sale_items", sale_id=s["id"], product_id=p.id, qty=q, price=price)
+            move(p, "out", q, "Pesanan khusus" if order_id else "Penjualan", ts, by)
 
-    # --- Data asli: geser per minggu utuh agar berakhir dalam 7 hari terakhir (≤ kemarin)
-    # Transaksi hari berjalan belum lengkap (backup bisa diambil siang hari) → diabaikan
-    real_sales = [s for s in REAL["sales"] if datetime.fromisoformat(s["at"]).astimezone(TZ).date() < today]
-    real_dt = [datetime.fromisoformat(s["at"]).astimezone(TZ) for s in real_sales]
-    real_end = max(real_dt).date()
-    shift = timedelta(weeks=((today - timedelta(days=1)) - real_end).days // 7)
-    real_start, real_end = min(real_dt).date() + shift, real_end + shift
-    ds.real_days = (real_start, real_end)
-    ds.real_count = len(real_sales)
-    real_by_day: dict[date, list[tuple[datetime, dict]]] = defaultdict(list)
-    for ts, s in zip(real_dt, real_sales):
-        real_by_day[(ts + shift).date()].append((ts + shift, s))
-    real_demand = {d: Counter() for d in real_by_day}
-    for d, rows in real_by_day.items():
-        for _ts, s in rows:
-            for i in s["items"]:
-                real_demand[d][i["pos_product_id"]] += i["qty"]
-    # Keranjang & jam belanja asli untuk membangkitkan hari sintetis
-    baskets = list(real_sales)
-    clock = [(ts.hour, ts.minute) for ts in real_dt]
-    drinks = [p for p in ds.products if p.unit == "cup"]
-    by_id = {p.id: p for p in ds.products}
+    def order(due: date, created: datetime, boxes: int, per_box: int, done: bool) -> dict:
+        """Snack Box: isi dicatat per produk karena mengikuti budget pemesan."""
+        content = rng.sample(arem[:4], per_box - 1) + rng.sample(kue, 1)
+        value = sum(p.price for p in content) + 2000  # kemasan
+        total = boxes * value
+        o = ds.add("special_orders", customer_name=rng.choice(CUSTOMERS), title=f"Snack Box isi {per_box}",
+                   due_date=due.isoformat(), due_time=f"{rng.choice([8, 9, 13]):02d}:00", box_count=boxes,
+                   total_price=total, deposit=round(total / 2, -3), note=None,
+                   status="completed" if done else "confirmed", sale_id=None, created_by=rng.choice(staff),
+                   created_at=created.isoformat(), updated_at=created.isoformat())
+        for p in content:
+            ds.add("special_order_items", order_id=o["id"], product_id=p.id, qty=boxes)
+        o["_content"] = [(p, boxes) for p in content]
+        return o
 
-    # Skenario: kiriman arem-arem terlaris berhenti 4 hari sebelum data asli berakhir
-    hero_cutoff = real_end - timedelta(days=4)
-    hero_end_target = {"Arem Ayam Gurih": 0, "Arem Tuna Pedas Kemangi": 4}  # sisa stok saat data asli berakhir
-    slow_cutoff = today - timedelta(days=24)
-    pending_restock: dict[str, tuple[date, int]] = {}
-    sup_name = {k: v[0] for k, v in SUPPLIERS.items()}
-
-    def restock(p: Product, qty: int, day: date) -> None:
-        p.stock += qty
-        ds.movements.append(movement(p, "in", qty, f"Restok dari {sup_name[p.supplier_key]}", at(day, 6, 30), owner_id))
-
-    def record_sale(ts: datetime, items: list[tuple[Product, int, int]], cashier: str | None) -> None:
-        sale_id = new_id()
-        snack = any(p.name == "Snack Box" for p, _q, _pr in items)
-        channel = "whatsapp" if snack else rng.choices(["offline", "whatsapp", "online"], weights=[85, 10, 5])[0]
-        customer = None
-        if channel != "offline" or rng.random() < 0.4:
-            customer = rng.choices(ds.customers, weights=cust_weights)[0]["id"]
-        created_by = owner_id if cashier == "owner" else staff_id if cashier == "staff" else rng.choice([owner_id, staff_id, staff_id])
-        ds.sales.append({"id": sale_id, "business_id": DEMO_BUSINESS_ID, "customer_id": customer, "channel": channel,
-                         "total": sum(q * pr for _p, q, pr in items), "created_by": created_by, "created_at": ts.isoformat()})
-        for p, q, pr in items:
-            ds.sale_items.append({"id": new_id(), "business_id": DEMO_BUSINESS_ID, "sale_id": sale_id,
-                                  "product_id": p.id, "qty": q, "price": pr})
-
-    for d in range(DAYS):
+    for d in range(DAYS + 1):
         day = start + timedelta(days=d)
-        is_real = real_start <= day <= real_end
-        sold_today: dict[str, int] = defaultdict(int)
+        if not is_open(day):
+            continue
+        live = day == today
+        busy = {4: 1.15, 5: 1.25}.get(day.weekday(), 1.0)
+        orders = []
+        if not live and d > 3 and rng.random() < 0.18:
+            orders.append(order(day, at(day - timedelta(days=3), 15), rng.choice([20, 25, 30, 40]), rng.choice([2, 3]), True))
+        reserved = defaultdict(int)
+        for o in orders:
+            for p, q in o["_content"]:
+                reserved[p.id] += q
 
-        # 1) Restok pagi hari
+        # Rencana pemilik + produksi pagi
+        qty = {}
+        for p in made:
+            target = p.weight * BIAS.get(p.name, 1.2) * (1 if live else busy)
+            leftover = max(0, p.stock)
+            retail = max(0, round((target - leftover) * rng.uniform(0.95, 1.05)))
+            qty[p.id] = (round(p.weight), leftover, retail + reserved[p.id])
+        planned_at = at(day - timedelta(days=1), 20)
+        if d > DAYS - 21 and planned_at <= now:
+            plan = ds.add("production_plans", target_date=day.isoformat(), status="approved", note=None,
+                          context={"warnings": [], "orders": []}, created_by=users["owner"], approved_by=users["owner"],
+                          approved_at=planned_at.isoformat(), created_at=planned_at.isoformat())
+            for p in made:
+                f, left, q = qty[p.id]
+                ds.add("production_plan_items", plan_id=plan["id"], product_id=p.id, forecast_qty=f,
+                       order_qty=reserved[p.id], leftover_qty=left, suggested_qty=q, final_qty=q, basis={})
+        cook = at(day, 5, 30)
+        if cook <= now:
+            for p in made:
+                q = qty[p.id][2]
+                if q > 0:
+                    ds.add("production_entries", product_id=p.id, production_date=day.isoformat(), qty=q,
+                           created_by=staff[0], created_at=cook.isoformat())
+                    move(p, "in", q, "Produksi", cook, staff[0])
         for p in ds.products:
-            arrival = pending_restock.get(p.id)
-            if p.kind == "hero" and day >= hero_cutoff:
-                pending_restock.pop(p.id, None)  # skenario: kiriman mitra terlambat
-                if day == hero_cutoff:
-                    # Kiriman terakhir: cukup untuk penjualan asli sampai data asli berakhir, lalu habis
-                    need = sum(real_demand.get(real_start + timedelta(days=k), Counter())[p.pos_id]
-                               for k in range((hero_cutoff - real_start).days, (real_end - real_start).days + 1))
-                    qty = need + hero_end_target[p.name] - p.stock
-                    if qty > 0:
-                        restock(p, qty, day)
-                    elif qty < 0:
-                        # Arem-arem tidak tahan lama: sisa lama dibuang sehingga stok mengikuti skenario
-                        p.stock += qty
-                        ds.movements.append(movement(p, "out", -qty, "Dibuang (basi)", at(day, 6, 30), staff_id))
-                continue
-            if arrival and arrival[0] <= day:
-                restock(p, arrival[1], day)
-                del pending_restock[p.id]
-            # Hari dengan data asli: pastikan stok cukup untuk transaksi yang sungguh terjadi
-            if is_real and p.kind != "slow":
-                need = real_demand.get(day, Counter())[p.pos_id]
-                if need > p.stock:
-                    restock(p, need - p.stock + p.reorder_qty, day)
-                    pending_restock.pop(p.id, None)
+            if not p.produced and p.stock < p.weight * 3:
+                ts = at(day, 6, 30)
+                if ts <= now or d == 0:
+                    move(p, "in", round(p.weight * 12), "Restok", ts, staff[1])
 
-        # 2) Transaksi
-        if is_real:
-            for ts, s in sorted(real_by_day.get(day, []), key=lambda r: r[0]):
-                items = [(by_pos[i["pos_product_id"]], i["qty"], i["price"]) for i in s["items"]]
-                for p, q, _pr in items:
-                    p.stock -= q
-                    p.last_sold = day
-                    sold_today[p.id] += q
-                record_sale(ts, items, s["cashier"])
-        elif day.weekday() != 6:  # toko tutup hari Minggu (pola data asli)
-            trend = 0.7 + 0.3 * d / DAYS
-            busy = 1.25 if day.weekday() in (4, 5) else 1.0
-            for _ in range(poisson(11 * trend * busy)):
-                h, m = rng.choice(clock)
-                ts = at(day, h, m) + timedelta(minutes=rng.randint(-20, 20))
-                if day == today and ts > now:
-                    continue
-                basket = rng.choice(baskets)
-                wanted = [(by_pos[i["pos_product_id"]], max(1, i["qty"] + rng.choice([-1, 0, 0, 0, 1])))
-                          for i in basket["items"]]
-                # Dulu minuman lebih sering ikut dibeli; ±3 minggu terakhir minuman lambat tidak laku lagi
-                if day < slow_cutoff and rng.random() < 0.18:
-                    wanted.append((rng.choice(drinks), 1))
-                items = []
-                for p, q in wanted:
-                    if p.kind == "slow" and day >= slow_cutoff:
-                        continue
-                    if any(x[0] is p for x in items):
-                        continue
-                    q = min(q, p.stock)  # tidak bisa menjual melebihi stok → penjualan hilang
-                    if q <= 0:
-                        continue
-                    p.stock -= q
-                    p.last_sold = day
-                    sold_today[p.id] += q
-                    items.append((p, q, p.price))
-                if items:
-                    record_sale(ts, items, None)
+        for o in orders:
+            ts = at(day, int(o["due_time"][:2]))
+            base = sum(p.price * q for p, q in o["_content"])
+            lines = [(p, q, round(o["total_price"] * p.price / base, 2)) for p, q in o["_content"]]
+            sell(ts, lines, o["total_price"], rng.choice(staff), "whatsapp", "transfer", o["customer_name"], o["id"])
+            o["updated_at"] = ts.isoformat()
 
-        # 3a) Pemakaian bahan baku: es batu untuk minuman yang terjual hari ini (toko buka)
-        cups = sum(q for pid, q in sold_today.items() if by_id[pid].unit == "cup")
-        if day.weekday() != 6 or cups:
-            for p in ds.products:
-                if p.kind == "raw":
-                    use = min(p.stock, 1 + round(cups * ICE_KG_PER_DRINK))
-                    if use > 0:
-                        p.stock -= use
-                        ds.movements.append(movement(p, "out", use, "Pemakaian harian", at(day, 21, 0), staff_id))
+        # Penjualan eceran: pembeli hanya mendapat yang masih ada
+        times = sorted(at(day, rng.choices(range(7, 20), [3, 5, 5, 4, 4, 5, 4, 3, 3, 4, 4, 3, 2])[0], rng.randint(0, 59))
+                       for _ in range(poisson(31 * busy)))
+        for ts in times:
+            if ts > now:
+                break
+            picks = rng.choices(ds.products, [p.weight for p in ds.products], k=rng.choices([1, 2, 3], [5, 4, 2])[0])
+            lines = []
+            for p in {p.id: p for p in picks}.values():
+                q = min(rng.choices([1, 2, 3, 5], [5, 4, 2, 1])[0], p.stock)
+                if q > 0:
+                    lines.append((p, q, p.price))
+            if lines:
+                sell(ts, lines, sum(q * pr for _, q, pr in lines), rng.choice(staff),
+                     rng.choices(["offline", "whatsapp", "online"], [85, 11, 4])[0],
+                     rng.choices(["cash", "qris", "transfer"], [55, 38, 7])[0])
 
-        # 3) Rekap mutasi keluar harian per produk
-        for p in ds.products:
-            if sold_today.get(p.id) and p.kind != "raw":
-                ds.movements.append(movement(p, "out", sold_today[p.id], "Rekap penjualan harian", at(day, 21, 30), staff_id))
+        # Tutup hari: sisa dihitung, sebagian masih layak jual besok
+        if live:
+            continue
+        ts = at(day, 20, 30)
+        closing = ds.add("daily_closings", closing_date=day.isoformat(), note=None, closed_by=rng.choice(staff),
+                         closed_at=ts.isoformat())
+        for p in made:
+            expected = p.stock
+            diff = rng.choices([0, -1], [96, 4])[0] if expected > 0 else 0
+            counted = expected + diff
+            keep = 0 if p.category == "Kue" or not is_open(day + timedelta(days=1)) else min(counted, round(p.weight * 0.15))
+            waste = counted - keep
+            ds.add("daily_closing_items", closing_id=closing["id"], product_id=p.id, expected_qty=expected,
+                   kept_qty=keep, wasted_qty=waste)
+            if diff:
+                move(p, "adjust", diff, "Selisih hitung saat tutup hari", ts, closing["closed_by"])
+            if waste:
+                move(p, "out", waste, "Dibuang saat tutup hari", ts, closing["closed_by"])
 
-        # 4) Pesan restok jika stok menipis (kecuali skenario demo)
-        for p in ds.products:
-            threshold = math.ceil(p.min_stock * 1.6)
-            if p.kind == "slow" or p.id in pending_restock or p.stock > threshold:
-                continue
-            if p.kind == "hero" and day >= hero_cutoff - timedelta(days=2):
-                continue
-            pending_restock[p.id] = (day + timedelta(days=rng.randint(1, 2)), p.reorder_qty)
-
+    # Pesanan mendatang
+    first = next_open(today)
+    ordered = now - timedelta(hours=5)
+    o1 = order(first, ordered, 30, 3, False)
+    o1.update(customer_name="Bu Ratna", due_time="09:00", note="Diambil sendiri. Kemasan putih.")
+    o2 = order(next_open(next_open(first)), ordered, 50, 2, False)
+    o2.update(customer_name="Panitia Arisan (contoh)", due_time="13:00")
+    for o in ds.rows["special_orders"]:
+        o.pop("_content")
     return ds
 
 
-def movement(p: Product, kind: str, qty: int, note: str, ts: datetime, user_id: str | None) -> dict:
-    return {
-        "id": new_id(),
-        "business_id": DEMO_BUSINESS_ID,
-        "product_id": p.id,
-        "type": kind,
-        "qty": qty,
-        "note": note,
-        "created_by": user_id,
-        "created_at": ts.isoformat(),
-    }
-
-
-def product_rows(ds: Dataset, supplier_ids: dict[str, str]) -> list[dict]:
+def product_rows(ds: Dataset) -> list[dict]:
     return [
-        {
-            "id": p.id,
-            "business_id": DEMO_BUSINESS_ID,
-            "supplier_id": supplier_ids[p.supplier_key],
-            "sku": p.sku,
-            "name": p.name,
-            "category": p.category,
-            "price": p.price,
-            "cost": p.cost,
-            "stock": p.stock,
-            "min_stock": p.min_stock,
-            "unit": p.unit,
-            "is_active": True,
-            "is_raw_material": p.kind == "raw",
-        }
+        {"id": p.id, "business_id": BUSINESS_ID, "sku": p.sku, "name": p.name, "category": p.category, "price": p.price,
+         "cost": p.cost, "stock": p.stock, "min_stock": 0 if p.produced else round(p.weight * 3), "unit": p.unit,
+         "is_active": True, "is_raw_material": False, "is_produced": p.produced}
         for p in ds.products
     ]
 
 
-# ---------------------------------------------------------------------------
-# Ringkasan (untuk memeriksa skenario demo)
-# ---------------------------------------------------------------------------
-
-
 def summarize(ds: Dataset) -> None:
-    today = datetime.now(TZ).date()
-    by_id = {p.id: p for p in ds.products}
-    sale_day = {s["id"]: datetime.fromisoformat(s["created_at"]).date() for s in ds.sales}
-
-    def window(days_back_start: int, days_back_end: int):
-        lo, hi = today - timedelta(days=days_back_start), today - timedelta(days=days_back_end)
-        return lambda d: lo < d <= hi
-
-    this_week, last_week = window(7, 0), window(14, 7)
-    rev = {"ini": 0, "lalu": 0}
-    units: dict[str, dict[str, int]] = defaultdict(lambda: {"ini": 0, "lalu": 0})
-    for s in ds.sales:
-        d = sale_day[s["id"]]
-        if this_week(d):
-            rev["ini"] += s["total"]
-        elif last_week(d):
-            rev["lalu"] += s["total"]
-    for it in ds.sale_items:
-        d = sale_day[it["sale_id"]]
-        key = "ini" if this_week(d) else "lalu" if last_week(d) else None
-        if key:
-            units[it["product_id"]][key] += it["qty"]
-
-    rp = lambda v: f"Rp{v:,.0f}".replace(",", ".")
-    print(f"Bisnis       : {ds.business['name']} ({ds.business['city']})")
-    if ds.real_days:
-        print(f"Data asli    : {ds.real_days[0]:%d %b} – {ds.real_days[1]:%d %b} ({ds.real_count} transaksi kasir)")
-    print(f"Jumlah       : {len(ds.products)} produk, {len(ds.suppliers)} supplier, {len(ds.customers)} pelanggan,"
-          f" {len(ds.sales)} transaksi, {len(ds.sale_items)} item, {len(ds.movements)} mutasi stok")
-    change = (rev["ini"] - rev["lalu"]) / rev["lalu"] * 100 if rev["lalu"] else 0
-    print(f"Omzet 7 hari : {rp(rev['ini'])} vs 7 hari sebelumnya {rp(rev['lalu'])} ({change:+.1f}%)")
-    print("Skenario produk laris (hero):")
-    for p in ds.products:
-        if p.kind == "hero":
-            u = units[p.id]
-            print(f"  - {p.name}: stok {p.stock} (min {p.min_stock}), terjual {u['ini']} minggu ini vs {u['lalu']} minggu lalu")
-    print("Skenario produk lambat:")
-    for p in ds.products:
-        if p.kind == "slow":
-            last = (today - p.last_sold).days if p.last_sold else None
-            print(f"  - {p.name}: stok {p.stock}, terakhir terjual {last} hari lalu")
-    critical = [p.name for p in ds.products if p.stock <= p.min_stock]
-    print(f"Stok kritis  : {len(critical)} produk → {', '.join(critical)}")
-    # Validasi konsistensi stok: stok akhir = awal + masuk − keluar
-    assert all(p.stock >= 0 for p in by_id.values()), "stok negatif"
+    sales = ds.rows["sales"]
+    print(f"Usaha demo : {BUSINESS['name']} (semua data sintetis)")
+    print(f"Jumlah     : {len(ds.products)} produk, {len(sales)} order, {len(ds.rows['production_entries'])} catatan produksi,"
+          f" {len(ds.rows['daily_closings'])} tutup hari, {len(ds.rows['special_orders'])} pesanan khusus")
+    last = [c["id"] for c in ds.rows["daily_closings"][-6:]]
+    for p in (p for p in ds.products if p.produced):
+        its = [i for i in ds.rows["daily_closing_items"] if i["product_id"] == p.id and i["closing_id"] in last]
+        print(f"  {p.name:28} stok {p.stock:3}  6 hari terakhir: habis {sum(i['kept_qty'] + i['wasted_qty'] == 0 for i in its)}x,"
+              f" terbuang {sum(i['wasted_qty'] for i in its)}")
 
 
 # ---------------------------------------------------------------------------
-# Push ke Supabase (REST: Auth Admin API + PostgREST, memakai service role)
+# Kirim ke Supabase (memakai secret key di server/terminal, tidak pernah di browser)
 # ---------------------------------------------------------------------------
 
 
-def load_env() -> tuple[str, str]:
+def load_env() -> tuple[str, str, str]:
     env_file = Path(__file__).resolve().parents[2] / "backend" / "api" / ".env"
     if env_file.exists():
-        for line in env_file.read_text().splitlines():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip())
-    url, key = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    url, key = os.getenv("SUPABASE_URL", ""), os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    password = os.getenv("DEMO_PASSWORD", "")
     if not url or not key or "YOUR-PROJECT" in url or key.startswith("your-"):
-        sys.exit("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi (backend/api/.env).")
-    return url.rstrip("/"), key
+        sys.exit("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi. Jalankan dulu: node scripts/siapkan.mjs")
+    if len(password) < 10:
+        sys.exit("DEMO_PASSWORD di backend/api/.env belum ada atau kurang dari 10 karakter.")
+    return url.rstrip("/"), key, password
 
 
-def push(ds_factory) -> None:
+def push(assume_yes: bool) -> None:
     import httpx
 
-    url, key = load_env()
-    # Secret key baru (sb_secret_...) cukup lewat header `apikey`; gateway Supabase memberinya hak service role.
-    # Key legacy service_role (JWT, diawali "eyJ") juga dikirim sebagai Bearer.
+    url, key, password = load_env()
     headers = {"apikey": key, "Content-Type": "application/json"}
-    if key.startswith("eyJ"):
+    if key.startswith("eyJ"):  # key lama berbentuk JWT
         headers["Authorization"] = f"Bearer {key}"
     client = httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(60, connect=15),
                           transport=httpx.HTTPTransport(retries=3))
 
-    def check(res: httpx.Response, what: str) -> httpx.Response:
-        if res.status_code >= 400:
-            sys.exit(f"Gagal {what}: {res.status_code} {res.text}")
-        return res
-
     def send(method: str, path: str, what: str, **kw) -> httpx.Response:
-        """Kirim dengan percobaan ulang saat jaringan terputus. Semua baris punya id eksplisit dan satu
-        batch PostgREST = satu transaksi, jadi 409 pada percobaan ulang berarti batch sudah tersimpan."""
         for attempt in range(4):
             try:
                 res = client.request(method, path, **kw)
@@ -533,72 +323,71 @@ def push(ds_factory) -> None:
                 _time.sleep(2 * (attempt + 1))
                 continue
             if attempt > 0 and res.status_code == 409:
-                return res
-            return check(res, what)
+                return res  # batch sudah tersimpan pada percobaan sebelumnya
+            if res.status_code >= 400:
+                hint = " (apakah supabase/semua-migrasi.sql sudah dijalankan?)" if res.status_code == 404 else ""
+                sys.exit(f"Gagal {what}: {res.status_code}{hint} {res.text[:300]}")
+            return res
         sys.exit(f"Gagal {what}: koneksi ke Supabase terus terputus.")
 
-    # 1) Akun demo (dibuat sekali, dipertahankan saat reset)
-    existing = check(client.get("/auth/v1/admin/users", params={"per_page": 1000}), "membaca user").json()
-    by_email = {u["email"]: u["id"] for u in existing.get("users", [])}
-    user_ids = {}
-    for acc in (DEMO_OWNER, DEMO_STAFF):
-        if acc["email"] in by_email:
-            uid = by_email[acc["email"]]
-            # Pastikan password sesuai kredensial demo yang dipublikasikan
-            check(client.put(f"/auth/v1/admin/users/{uid}", json={"password": acc["password"]}), "update user")
+    found = send("GET", "/rest/v1/businesses", "memeriksa database", params={"id": f"eq.{BUSINESS_ID}", "select": "name"}).json()
+    print(f"Proyek Supabase: {url}")
+    if found and not assume_yes:
+        print(f'Data demo "{found[0]["name"]}" sudah ada. Semua order dan catatan di dalamnya akan DIHAPUS lalu diisi ulang.')
+        if input("Ketik RESET untuk lanjut: ").strip() != "RESET":
+            sys.exit("Dibatalkan. Tidak ada yang diubah.")
+
+    users = {u["email"]: u["id"] for u in
+             send("GET", "/auth/v1/admin/users", "membaca akun", params={"per_page": 1000}).json().get("users", [])}
+    ids: dict[str, str | None] = {}
+    for k, (email, name, _role) in ACCOUNTS.items():
+        if email in users:
+            ids[k] = users[email]
+            send("PUT", f"/auth/v1/admin/users/{ids[k]}", "memperbarui akun demo", json={"password": password})
         else:
-            body = {"email": acc["email"], "password": acc["password"], "email_confirm": True,
-                    "user_metadata": {"full_name": acc["full_name"]}}
-            uid = check(client.post("/auth/v1/admin/users", json=body), "membuat user").json()["id"]
-        user_ids[acc["role"]] = uid
+            ids[k] = send("POST", "/auth/v1/admin/users", "membuat akun demo",
+                          json={"email": email, "password": password, "email_confirm": True,
+                                "user_metadata": {"full_name": name}}).json()["id"]
 
-    ds: Dataset = ds_factory(user_ids["owner"], user_ids["staff"])
-    supplier_ids = {s["name"]: s["id"] for s in ds.suppliers}
-    sup_by_key = {k: supplier_ids[v[0]] for k, v in SUPPLIERS.items()}
-
-    rest = {"Prefer": "return=minimal"}
-    # 2) Reset: hapus file laporan lama di Storage (tidak ikut cascade), lalu bisnis demo (cascade ke tabel bisnis)
-    listed = send("POST", "/storage/v1/object/list/reports", "daftar file laporan",
-                  json={"prefix": DEMO_BUSINESS_ID, "limit": 1000}).json()
-    old_files = [f"{DEMO_BUSINESS_ID}/{f['name']}" for f in listed if f.get("id")]
-    if old_files:
-        send("DELETE", "/storage/v1/object/reports", "hapus file laporan", json={"prefixes": old_files})
-        print(f"  storage reports: {len(old_files)} file lama dihapus")
-    send("DELETE", "/rest/v1/businesses", "reset bisnis", params={"id": f"eq.{DEMO_BUSINESS_ID}"}, headers=rest)
-
-    def insert(table: str, rows: list[dict]) -> None:
-        for i in range(0, len(rows), 500):  # batch kecil: lebih tahan jaringan yang sering putus
-            send("POST", f"/rest/v1/{table}", f"insert {table}", json=rows[i : i + 500], headers=rest)
-        print(f"  {table}: {len(rows)} baris")
-
-    insert("businesses", [{**ds.business, "owner_id": user_ids["owner"]}])
-    profiles = [
-        {"id": user_ids[a["role"]], "business_id": DEMO_BUSINESS_ID, "full_name": a["full_name"], "role": a["role"]}
-        for a in (DEMO_OWNER, DEMO_STAFF)
-    ]
-    check(client.post("/rest/v1/profiles", json=profiles,
-                      headers={"Prefer": "resolution=merge-duplicates,return=minimal"}), "upsert profiles")
-    insert("suppliers", ds.suppliers)
-    insert("products", product_rows(ds, sup_by_key))
-    insert("customers", ds.customers)
-    insert("sales", ds.sales)
-    insert("sale_items", ds.sale_items)
-    insert("stock_movements", ds.movements)
-    print("Selesai. Akun demo:")
-    for a in (DEMO_OWNER, DEMO_STAFF):
-        print(f"  {a['role']:5}: {a['email']} / {a['password']}")
+    ds = simulate(ids)
     summarize(ds)
+    quiet = {"Prefer": "return=minimal"}
+    listed = send("POST", "/storage/v1/object/list/reports", "daftar laporan", json={"prefix": BUSINESS_ID, "limit": 1000}).json()
+    old = [f"{BUSINESS_ID}/{f['name']}" for f in listed if f.get("id")]
+    if old:
+        send("DELETE", "/storage/v1/object/reports", "hapus laporan demo lama", json={"prefixes": old})
+    if found:
+        # Isi pesanan & rencana menahan penghapusan produk, jadi dihapus lebih dulu
+        for t in ("special_order_items", "production_plan_items"):
+            send("DELETE", f"/rest/v1/{t}", f"reset {t}", params={"business_id": f"eq.{BUSINESS_ID}"}, headers=quiet)
+        send("DELETE", "/rest/v1/businesses", "reset usaha demo", params={"id": f"eq.{BUSINESS_ID}"}, headers=quiet)
 
+    def insert(table: str, rows: list[dict], upsert: bool = False) -> None:
+        prefer = {"Prefer": "resolution=merge-duplicates,return=minimal"} if upsert else quiet
+        for i in range(0, len(rows), 500):
+            send("POST", f"/rest/v1/{table}", f"mengisi {table}", json=rows[i : i + 500], headers=prefer)
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate & push data sintetis NiagaPilot")
-    parser.add_argument("--dry-run", action="store_true", help="simulasi saja, tanpa koneksi database")
-    args = parser.parse_args()
-    if args.dry_run:
-        summarize(simulate(None, None))
-    else:
-        push(simulate)
+    insert("businesses", [{**BUSINESS, "owner_id": ids["owner"]}])
+    insert("profiles", [{"id": ids[k], "business_id": BUSINESS_ID, "full_name": n, "role": r}
+                        for k, (_e, n, r) in ACCOUNTS.items()], upsert=True)
+    insert("products", product_rows(ds))
+    for t in ("special_orders", "special_order_items", "sales", "sale_items", "stock_movements", "production_entries",
+              "daily_closings", "daily_closing_items", "production_plans", "production_plan_items"):
+        insert(t, ds.rows[t])
+    sale_of = {s["special_order_id"]: s["id"] for s in ds.rows["sales"] if s["special_order_id"]}
+    done = [{**o, "sale_id": sale_of[o["id"]]} for o in ds.rows["special_orders"] if o["id"] in sale_of]
+    insert("special_orders", done, upsert=True)
+    print("\nSelesai. Akun demo (kata sandi ada di DEMO_PASSWORD, berkas backend/api/.env):")
+    for email, name, _ in ACCOUNTS.values():
+        print(f"  {name:18} {email}")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="ringkasan saja")
+    ap.add_argument("--ya", action="store_true", help="lewati konfirmasi reset data demo")
+    args = ap.parse_args()
+    if args.dry_run:
+        summarize(simulate({k: None for k in ACCOUNTS}))
+    else:
+        push(args.ya)

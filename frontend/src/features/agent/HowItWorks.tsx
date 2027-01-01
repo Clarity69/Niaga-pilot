@@ -4,17 +4,17 @@ const STEPS = [
   {
     icon: ClipboardList,
     title: '1. Menyusun rencana',
-    text: 'Instruksi Anda dipecah menjadi langkah-langkah yang bisa dilihat di panel Rencana.',
+    text: 'Kalimat Anda diterjemahkan menjadi langkah dan batasan yang terlihat di panel Rencana.',
   },
   {
     icon: Wrench,
     title: '2. Memakai data usaha',
-    text: 'Agent membaca penjualan, stok, dan supplier, lalu menyiapkan draf PO, promo, atau laporan.',
+    text: 'Server menggabungkan penjualan, pesanan, dan sisa menjadi jumlah per produk. Agent tidak mengarang angka.',
   },
   {
     icon: Hand,
     title: '3. Meminta persetujuan Anda',
-    text: 'Aksi penting (kirim PO, ubah harga) tidak dijalankan sebelum Anda menyetujuinya.',
+    text: 'Anda bisa mengoreksi jumlahnya. Rencana baru berlaku setelah Anda setujui.',
   },
 ];
 

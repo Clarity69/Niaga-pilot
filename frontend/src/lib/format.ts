@@ -48,3 +48,18 @@ export function percentChange(current: number, previous: number): number | null 
   if (!previous) return null;
   return ((current - previous) / previous) * 100;
 }
+
+const hour = new Intl.DateTimeFormat('id-ID', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: BUSINESS_TZ,
+});
+export const formatTime = (d: string | Date) => hour.format(new Date(d));
+const fullDay = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+/** "2027-01-04" → "Senin, 4 Januari" */
+export const formatFullDay = (isoDate: string) => fullDay.format(new Date(`${isoDate}T00:00:00Z`));

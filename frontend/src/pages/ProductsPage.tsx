@@ -29,8 +29,9 @@ import { ProductFormModal } from '../features/products/ProductFormModal';
 import { StockBar } from '../features/products/StockBar';
 import { StockMovementModal } from '../features/products/StockMovementModal';
 import { useApi, useDebounced } from '../hooks/useApi';
+import { env } from '../lib/env';
 import { api } from '../lib/api';
-import { formatRupiah } from '../lib/format';
+import { formatNumber, formatRupiah } from '../lib/format';
 import type { Product, ProductClassification, ProductLabel, Supplier } from '../lib/types';
 
 type Status = 'active' | 'critical' | 'inactive' | 'all';
@@ -54,10 +55,10 @@ export default function ProductsPage() {
   const { data, error, loading, reload } = useApi<{ data: Product[] }>(`/api/products?${params}`);
   // Daftar kategori & supplier untuk filter dan form (semua produk, tanpa filter)
   const all = useApi<{ data: Product[] }>('/api/products?status=all');
-  const suppliers = useApi<{ data: Supplier[] }>('/api/suppliers');
+  const suppliers = useApi<{ data: Supplier[] }>(env.legacy ? '/api/suppliers' : null);
   // Klasifikasi model dimuat terpisah: tabel tetap tampil walau AI service lambat/tidak tersedia.
   const classification = useApi<{ data: ProductClassification[]; model_version: string | null }>(
-    '/api/products/classification',
+    env.legacy ? '/api/products/classification' : null,
   );
   const labels = useMemo(
     () => new Map((classification.data?.data ?? []).map((c) => [c.product_id, c])),
@@ -77,7 +78,7 @@ export default function ProductsPage() {
   const refresh = () => {
     reload();
     all.reload();
-    classification.reload();
+    if (env.legacy) classification.reload();
   };
 
   async function toggleActive(p: Product) {
@@ -102,7 +103,8 @@ export default function ProductsPage() {
   /** Aksi yang jarang dipakai masuk menu "⋯"; yang berisiko dipisah garis di paling bawah. */
   function rowActions(p: Product): MenuItem[] {
     const items: MenuItem[] = [];
-    if (p.is_active)
+    // Produk buatan harian punya jalurnya sendiri di menu Produksi
+    if (p.is_active && !p.is_produced)
       items.push({
         key: 'move',
         label: 'Catat mutasi stok',
@@ -141,14 +143,14 @@ export default function ProductsPage() {
     (p) => !labelFilter || labels.get(p.id)?.label === labelFilter,
   );
   const criticalCount = (all.data?.data ?? []).filter(
-    (p) => p.is_active && p.stock <= p.min_stock,
+    (p) => p.is_active && !p.is_produced && p.stock <= p.min_stock,
   ).length;
 
   return (
     <>
       <PageHeader
         title="Produk & Stok"
-        description="Kelola produk, pantau stok terhadap batas minimum, dan catat mutasi stok."
+        description="Atur menu dan harga, serta pantau stok minuman dan barang lain."
         actions={
           isOwner && (
             <Button icon={<Plus size={18} aria-hidden />} onClick={() => setEditing('new')}>
@@ -208,20 +210,22 @@ export default function ProductsPage() {
             <option value="inactive">Nonaktif</option>
             <option value="all">Semua produk</option>
           </Select>
-          <Select
-            value={labelFilter}
-            onChange={(e) => setLabelFilter(e.target.value as ProductLabel | '')}
-            aria-label="Filter klasifikasi"
-            className="md:w-48"
-            disabled={!classification.data}
-          >
-            <option value="">Semua klasifikasi</option>
-            {(Object.keys(LABEL_META) as ProductLabel[]).map((l) => (
-              <option key={l} value={l}>
-                {LABEL_META[l].text} ({[...labels.values()].filter((c) => c.label === l).length})
-              </option>
-            ))}
-          </Select>
+          {env.legacy && (
+            <Select
+              value={labelFilter}
+              onChange={(e) => setLabelFilter(e.target.value as ProductLabel | '')}
+              aria-label="Filter klasifikasi"
+              className="md:w-48"
+              disabled={!classification.data}
+            >
+              <option value="">Semua klasifikasi</option>
+              {(Object.keys(LABEL_META) as ProductLabel[]).map((l) => (
+                <option key={l} value={l}>
+                  {LABEL_META[l].text} ({[...labels.values()].filter((c) => c.label === l).length})
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
         {classification.error && (
           <p className="border-b border-border bg-canvas px-4 py-2 text-xs text-ink-500">
@@ -260,10 +264,14 @@ export default function ProductsPage() {
                   <th className="px-4 py-3">Kategori</th>
                   <th className="px-4 py-3 text-right">Harga</th>
                   <th className="px-4 py-3">Stok</th>
-                  <th className="px-4 py-3">Klasifikasi</th>
-                  <th className="px-4 py-3">
-                    <Term>Supplier</Term>
-                  </th>
+                  {env.legacy && (
+                    <>
+                      <th className="px-4 py-3">Klasifikasi</th>
+                      <th className="px-4 py-3">
+                        <Term>Supplier</Term>
+                      </th>
+                    </>
+                  )}
                   <th className="px-4 py-3 text-right">
                     <span className="sr-only">Aksi</span>
                   </th>
@@ -297,32 +305,44 @@ export default function ProductsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <StockBar stock={p.stock} min={p.min_stock} unit={p.unit} />
-                    </td>
-                    <td className="px-4 py-3">
-                      {labels.get(p.id) ? (
-                        <ClassificationBadge c={labels.get(p.id)!} />
-                      ) : p.is_raw_material ? (
-                        <span className="text-ink-500">Bahan baku</span>
-                      ) : classification.loading ? (
-                        <span
-                          className="inline-block h-6 w-20 animate-pulse rounded-full bg-border motion-reduce:animate-none"
-                          aria-label="Memuat klasifikasi"
-                        />
+                      {p.is_produced ? (
+                        <span className="tabular-nums text-ink-900">
+                          {formatNumber(p.stock)} {p.unit}
+                          <span className="block text-xs text-ink-500">dibuat harian</span>
+                        </span>
                       ) : (
-                        <span className="text-ink-500">Tidak ada</span>
+                        <StockBar stock={p.stock} min={p.min_stock} unit={p.unit} />
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      {p.supplier ? (
-                        <div className="flex flex-col items-start gap-1">
-                          <span className="text-ink-900">{p.supplier.name}</span>
-                          {p.supplier.is_local && <Badge tone="primary">Lokal</Badge>}
-                        </div>
-                      ) : (
-                        <span className="text-ink-500">Tidak ada</span>
-                      )}
-                    </td>
+                    {env.legacy && (
+                      <>
+                        {' '}
+                        <td className="px-4 py-3">
+                          {labels.get(p.id) ? (
+                            <ClassificationBadge c={labels.get(p.id)!} />
+                          ) : p.is_raw_material ? (
+                            <span className="text-ink-500">Bahan baku</span>
+                          ) : classification.loading ? (
+                            <span
+                              className="inline-block h-6 w-20 animate-pulse rounded-full bg-border motion-reduce:animate-none"
+                              aria-label="Memuat klasifikasi"
+                            />
+                          ) : (
+                            <span className="text-ink-500">Tidak ada</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {p.supplier ? (
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="text-ink-900">{p.supplier.name}</span>
+                              {p.supplier.is_local && <Badge tone="primary">Lokal</Badge>}
+                            </div>
+                          ) : (
+                            <span className="text-ink-500">Tidak ada</span>
+                          )}
+                        </td>
+                      </>
+                    )}
                     <td className="px-2 py-3">
                       <div className="flex justify-end">
                         {isOwner && (

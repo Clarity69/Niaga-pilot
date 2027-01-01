@@ -23,7 +23,7 @@ export default function LoginPage() {
   const { status, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+  const from = (location.state as { from?: string } | null)?.from ?? '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,8 +50,9 @@ export default function LoginPage() {
     void doSignIn('form', email.trim(), password);
   }
 
-  const demoOwner = env.demoOwner.email && env.demoOwner.password ? env.demoOwner : null;
-  const demoStaff = env.demoStaff.email && env.demoStaff.password ? env.demoStaff : null;
+  const demo = env.demoPassword;
+  const demoOwner = demo ? { email: 'pemilik.demo@example.com', password: demo } : null;
+  const demoStaff = demo ? { email: 'dimas.demo@example.com', password: demo } : null;
 
   const roles = [
     demoOwner && {
@@ -64,7 +65,7 @@ export default function LoginPage() {
       ),
       text: (
         <>
-          Memberi instruksi ke <Term>agent</Term> dan menyetujui aksi penting.
+          Menyusun rencana dengan <Term>agent</Term>, mengoreksi jumlah, dan menyetujui.
         </>
       ),
       account: demoOwner,
@@ -75,10 +76,10 @@ export default function LoginPage() {
       icon: UserRound,
       title: (
         <>
-          Staf (<Term>Staff</Term>)
+          Karyawan (<Term>Staff</Term>)
         </>
       ),
-      text: <>Mencatat penjualan & stok, melihat dasbor. Tidak dapat menyetujui.</>,
+      text: <>Kasir, pesanan, jumlah jadi, dan tutup hari. Tidak dapat menyetujui.</>,
       account: demoStaff,
       featured: false,
     },
@@ -94,7 +95,7 @@ export default function LoginPage() {
         </div>
         <div className="max-w-md">
           <h2 className="text-3xl font-bold">
-            Agen yang mengerjakan,
+            Besok buat berapa?
             <br />
             Anda yang memutuskan.
           </h2>
@@ -103,27 +104,22 @@ export default function LoginPage() {
               {
                 key: 'plan',
                 icon: ClipboardList,
-                text: (
-                  <>
-                    Beri instruksi biasa, mis. “kenapa penjualan turun?”, lalu <Term>agent</Term>{' '}
-                    menyusun rencana.
-                  </>
-                ),
+                text: <>Karyawan mencatat order, jumlah jadi, dan sisa di satu aplikasi kasir.</>,
               },
               {
                 key: 'tools',
                 icon: Wrench,
                 text: (
                   <>
-                    <Term>Agent</Term> membaca data penjualan & stok, lalu menyiapkan draf PO,
-                    promo, atau laporan.
+                    <Term>Agent</Term> menggabungkan penjualan, pesanan, dan sisa menjadi saran
+                    jumlah per produk.
                   </>
                 ),
               },
               {
                 key: 'gate',
                 icon: Hand,
-                text: <>Aksi penting seperti mengirim PO baru dijalankan setelah Anda setujui.</>,
+                text: <>Pemilik mengoreksi jumlahnya. Rencana baru berlaku setelah disetujui.</>,
               },
             ].map((f) => (
               <li key={f.key} className="flex gap-3">
@@ -133,7 +129,9 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-panel-muted">Demo: Hugo Rumah Arem Arem, Bontang.</p>
+        <p className="text-sm text-panel-muted">
+          Kasir dan rencana produksi untuk usaha makanan yang memproduksi setiap hari.
+        </p>
       </section>
 
       <div className="relative flex items-center justify-center p-4 sm:p-8">
@@ -145,7 +143,7 @@ export default function LoginPage() {
             </div>
             <h1 className="text-2xl font-bold text-ink-900">Masuk ke NiagaPilot</h1>
             <p className="mt-1 text-sm text-ink-500">
-              Asisten operasional UMKM: <Term>AI agent</Term> mengerjakan, Anda yang memutuskan.
+              Kasir dan rencana produksi harian dalam satu aplikasi.
             </p>
           </div>
 
@@ -161,7 +159,7 @@ export default function LoginPage() {
                       key={r.kind}
                       type="button"
                       disabled={pending !== null}
-                      onClick={() => void doSignIn(r.kind, r.account.email!, r.account.password!)}
+                      onClick={() => void doSignIn(r.kind, r.account.email, r.account.password)}
                       className={`group flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 disabled:cursor-not-allowed disabled:opacity-60 ${
                         r.featured
                           ? 'border-primary-600 bg-primary-50 hover:bg-primary-600/10'
@@ -233,8 +231,7 @@ export default function LoginPage() {
             </form>
           </div>
           <p className="mt-4 text-center text-xs leading-relaxed text-ink-500">
-            Katalog & transaksi berasal dari kasir Hugo Rumah Arem Arem (dengan izin), dilengkapi
-            data sintetis. Nama pelanggan, <Term>supplier</Term>, dan akun demo fiktif.
+            Semua transaksi, jumlah, pemesan, dan akun di usaha demo adalah data sintetis.
           </p>
         </div>
       </div>

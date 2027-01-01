@@ -10,13 +10,9 @@ export const env = {
   apiUrl: required('VITE_API_URL', import.meta.env.VITE_API_URL),
   supabaseUrl: required('VITE_SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL),
   supabaseAnonKey: required('VITE_SUPABASE_ANON_KEY', import.meta.env.VITE_SUPABASE_ANON_KEY),
-  // Kredensial akun demo publik (opsional). Jika kosong, tombol "Masuk sebagai Demo" disembunyikan.
-  demoOwner: {
-    email: import.meta.env.VITE_DEMO_OWNER_EMAIL as string | undefined,
-    password: import.meta.env.VITE_DEMO_OWNER_PASSWORD as string | undefined,
-  },
-  demoStaff: {
-    email: import.meta.env.VITE_DEMO_STAFF_EMAIL as string | undefined,
-    password: import.meta.env.VITE_DEMO_STAFF_PASSWORD as string | undefined,
-  },
+  // Kata sandi akun demo (opsional). Bila kosong, tombol masuk demo disembunyikan.
+  // Nilai ini ikut ke browser, jadi hanya untuk usaha demo berisi data sintetis.
+  demoPassword: (import.meta.env.VITE_DEMO_PASSWORD as string | undefined) || null,
+  // Fitur lama di luar alur inti: pelanggan & peta, supplier & PO, klasifikasi.
+  legacy: import.meta.env.VITE_LEGACY_FEATURES === 'true',
 };

@@ -76,7 +76,7 @@ class GeminiClient:
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": contents,
-            "generationConfig": {"temperature": 0.2},
+            "generationConfig": {},
         }
         if tools:
             body["tools"] = [{"functionDeclarations": tools}]
@@ -146,7 +146,11 @@ class _Busy(Exception):
 
 
 def default_llm() -> LLMClient:
+    if settings.llm_provider == "simulasi":
+        from .simulation import SimulatedLLM
+
+        return SimulatedLLM()
     key = settings.llm_api_key
     if not key or key.startswith("your-"):
-        raise LLMError("LLM_API_KEY belum diisi pada AI service.")
+        raise LLMError("LLM_API_KEY belum diisi di backend/ai/.env. Rencana tetap bisa diisi sendiri di menu Produksi.")
     return GeminiClient(key, settings.llm_model, settings.llm_fallback_model)

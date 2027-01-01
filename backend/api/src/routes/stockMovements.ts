@@ -28,6 +28,19 @@ stockMovementsRouter.post('/', async (req, res) => {
     throw new HttpError(400, 'Koreksi stok wajib disertai alasan.');
   }
 
+  // Produk buatan harian punya jalurnya sendiri, supaya angka jadi/sisa/terbuang tidak terpecah di dua tempat.
+  const { data: product } = await supabaseAdmin
+    .from('products')
+    .select('is_produced')
+    .eq('id', input.product_id)
+    .eq('business_id', req.auth!.businessId)
+    .maybeSingle();
+  if (product?.is_produced)
+    throw new HttpError(
+      400,
+      'Produk ini dibuat sendiri. Catat jumlah jadi dan sisanya di menu Produksi & Sisa.',
+    );
+
   const defaultNote = { in: 'Stok masuk', out: 'Stok keluar', adjust: 'Koreksi stok' }[input.type];
   const newStock = unwrap(
     await supabaseAdmin.rpc('record_stock_movement', {

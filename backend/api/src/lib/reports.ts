@@ -366,7 +366,7 @@ export function buildPdf(d: Data, meta: { title: string; periodLabel: string; cr
   );
 
   // Stok
-  heading('Stok yang perlu perhatian');
+  heading('Stok minuman & barang lain yang perlu perhatian');
   const attention = d.stock.filter((r) => r.status !== 'aman');
   if (!attention.length) {
     doc.font('Helvetica').fontSize(9).fillColor(COLOR.ink).text('Semua stok aman.');
@@ -385,7 +385,7 @@ export function buildPdf(d: Data, meta: { title: string; periodLabel: string; cr
         `${num(r.stock)} ${r.unit}`,
         num(r.min_stock),
         String(Number(r.avg_daily).toFixed(1)).replace('.', ','),
-        r.days_left == null ? '-' : r.stock === 0 ? 'sudah habis' : `±${num(r.days_left)} hari`,
+        r.days_left == null ? '-' : r.stock <= 0 ? 'sudah habis' : `±${num(r.days_left)} hari`,
         STATUS_LABEL[r.status] ?? r.status,
       ]),
       (i) => (['habis', 'kritis'].includes(attention[i].status) ? COLOR.danger : COLOR.accent),

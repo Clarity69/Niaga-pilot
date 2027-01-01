@@ -6,6 +6,9 @@ const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
 /** Nama tool dalam bahasa manusia (nama teknis tetap ditampilkan dengan font mono). */
 export const TOOL_LABEL: Record<string, string> = {
+  get_production_context: 'Baca penjualan, pesanan, dan sisa',
+  create_draft_plan: 'Hitung draf rencana produksi',
+  request_production_plan: 'Ajukan rencana produksi',
   get_sales_summary: 'Ringkasan penjualan',
   get_top_products: 'Produk teratas/terlemah',
   get_stock_levels: 'Cek stok',
@@ -47,6 +50,9 @@ export function briefOutput(tool: string, out: Any | null): string {
   if (!out) return '';
   if (out.error) return String(out.error);
   switch (tool) {
+    case 'get_production_context':
+    case 'create_draft_plan':
+      return `${String(out.target_text)}: ${formatNumber(n(out.total))} buah, ${list(out.recorded_orders).length + list(out.extra_orders).length} pesanan`;
     case 'get_sales_summary': {
       const pct = out.revenue_change_pct;
       return `Omzet ${formatRupiah(n(out.revenue))}${pct != null ? ` (${n(pct) > 0 ? '+' : ''}${formatNumber(n(pct))}%)` : ''}, ${formatNumber(n(out.transactions))} transaksi`;

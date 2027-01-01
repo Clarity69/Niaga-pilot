@@ -103,40 +103,6 @@ Batas atas akurasi pada data uji pertama ±97% karena 3% labelnya sengaja dibali
 | `daily_cv` | 0.030 |
 | `margin` | 0.003 |
 
-## Pemeriksaan pada data demo (Hugo Rumah Arem Arem)
-
-Prediksi model sama dengan aturan pada **27 dari 27** produk demo (data demo dibuat oleh generator terpisah, `supabase/seed/generate.py`).
-
-| Produk | Aturan | Model | Keyakinan |
-| --- | --- | --- | --- |
-| Arem Daging Kreni | `laris` | `laris` | 0.95 |
-| Arem Hati Sapi | `laris` | `laris` | 0.69 |
-| Arem Mie | `laris` | `laris` | 0.89 |
-| Air Mineral | `stabil` | `stabil` | 0.77 |
-| Americano | `stabil` | `stabil` | 0.79 |
-| Hugo Latte | `stabil` | `stabil` | 0.76 |
-| Jasmine Tea | `stabil` | `stabil` | 0.74 |
-| Snack Box | `stabil` | `stabil` | 0.76 |
-| Tahu Kribo | `stabil` | `stabil` | 0.92 |
-| Aren Coffee | `lambat` | `lambat` | 0.96 |
-| Butterscotch Coffee | `lambat` | `lambat` | 0.95 |
-| Butterscotch Sea Salt Caramel | `lambat` | `lambat` | 0.97 |
-| Caramel Coffee | `lambat` | `lambat` | 0.97 |
-| Choco Latte | `lambat` | `lambat` | 0.95 |
-| Hazelnut Coffee | `lambat` | `lambat` | 0.98 |
-| Hugo Coffee | `lambat` | `lambat` | 0.95 |
-| Leci Tea | `lambat` | `lambat` | 0.98 |
-| Lemon Tea | `lambat` | `lambat` | 0.95 |
-| Matcha Latte | `lambat` | `lambat` | 0.95 |
-| Pandan Coffee | `lambat` | `lambat` | 0.95 |
-| Pistachio Coffee | `lambat` | `lambat` | 0.98 |
-| Red Velvet | `lambat` | `lambat` | 0.96 |
-| Taro Latte | `lambat` | `lambat` | 0.93 |
-| Thai Tea | `lambat` | `lambat` | 0.95 |
-| Arem Ayam Gurih | `berisiko_habis` | `berisiko_habis` | 0.96 |
-| Arem Bukhari | `berisiko_habis` | `berisiko_habis` | 0.95 |
-| Arem Tuna Pedas | `berisiko_habis` | `berisiko_habis` | 0.95 |
-
 ## Keterbatasan
 
 - Data sintetis; pola musiman (Lebaran, Natal) dan promo belum dimodelkan.

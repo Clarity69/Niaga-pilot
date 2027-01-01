@@ -16,7 +16,7 @@ interface Props {
 }
 
 const TYPES: { value: MovementType; label: string; desc: string }[] = [
-  { value: 'in', label: 'Masuk', desc: 'Restok / hasil produksi' },
+  { value: 'in', label: 'Masuk', desc: 'Restok / pembelian' },
   { value: 'out', label: 'Keluar', desc: 'Rusak, dipakai sendiri, dll.' },
   { value: 'adjust', label: 'Koreksi', desc: 'Sesuaikan dengan hitung fisik' },
 ];

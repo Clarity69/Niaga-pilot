@@ -1,5 +1,11 @@
 # AGENT.md — Instruksi untuk Coding Agent
 
+> **Pembaruan lingkup (1 Jan 2027).** Fokus produk sekarang: satu aplikasi kasir dengan _agent_ yang
+> menyusun **rencana produksi harian**. Alur, aturan hitung, dan tabel baru dijelaskan di `README.md` dan
+> `supabase/README.md`. Pelanggan, peta, _supplier_, PO, promo, dan klasifikasi ML disembunyikan
+> (`LEGACY_FEATURES`), jadi bagian di bawah yang membahasnya adalah catatan rancangan awal. Data demo
+> sepenuhnya sintetis. Aturan keamanan di bagian 3, 5, dan 9 tetap berlaku.
+
 File ini adalah aturan kerja untuk AI coding agent yang membangun **NiagaPilot**.
 Baca seluruh file ini sebelum menulis kode. Lalu baca:
 

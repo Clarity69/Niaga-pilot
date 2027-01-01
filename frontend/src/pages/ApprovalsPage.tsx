@@ -80,7 +80,7 @@ export default function ApprovalsPage() {
           title={tab === 'pending' ? 'Tidak ada yang menunggu persetujuan' : 'Belum ada keputusan'}
           description={
             tab === 'pending'
-              ? 'Saat agent mengajukan aksi penting (mis. mengirim PO), kartunya akan muncul di sini.'
+              ? 'Saat agent mengajukan rencana produksi, kartunya muncul di sini dan jumlahnya bisa Anda koreksi.'
               : 'Riwayat persetujuan dan penolakan akan tampil di sini.'
           }
         />

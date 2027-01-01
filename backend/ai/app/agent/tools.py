@@ -13,10 +13,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..config import settings
 from ..ml.model import classify
 from ..ml.schemas import ProductSeries
 from .internal_api import InternalApi
 from .schema import to_gemini_schema
+
+DATE = r"^\d{4}-\d{2}-\d{2}$"
 
 Kind = Literal["read", "write_safe", "critical"]
 
@@ -102,6 +105,48 @@ class AdjustStockArgs(Args):
     reason: str = Field(min_length=10, description="Alasan koreksi untuk pemilik")
 
 
+class ProductionContextArgs(Args):
+    target_date: str | None = Field(
+        None, pattern=DATE, description="Tanggal produksi YYYY-MM-DD; kosongkan untuk hari produksi berikutnya"
+    )
+
+
+class ExtraOrder(Args):
+    label: str = Field(min_length=1, max_length=80, description="Nama pesanan, mis. 'Snack Box 50 box isi 3'")
+    box_count: int | None = Field(None, ge=1, le=2000, description="Jumlah box")
+    pieces_per_box: int | None = Field(None, ge=1, le=50, description="Jumlah buah per box")
+    total_pieces: int | None = Field(None, ge=1, le=5000, description="Jumlah buah total bila bukan per box")
+    product_ids: list[str] = Field(min_length=1, max_length=30, description="Isi pesanan; jumlah dibagi rata")
+    not_duplicate: bool | None = Field(
+        None, description="true hanya bila pemilik memastikan ini pesanan lain dari yang sudah tercatat"
+    )
+
+
+class PlanConstraint(Args):
+    product_id: str
+    action: Literal["exclude", "min", "max", "set"] = Field(
+        description="exclude = jangan dibuat, min/max = batas bawah/atas, set = jumlah tepat"
+    )
+    qty: int | None = Field(None, ge=0, le=5000, description="Wajib untuk min, max, set")
+    reason: str | None = Field(None, max_length=200, description="Permintaan pemilik, singkat")
+
+
+class DraftPlanArgs(Args):
+    target_date: str = Field(pattern=DATE, description="target_date dari get_production_context")
+    extra_orders: list[ExtraOrder] | None = Field(
+        None, max_length=10, description="HANYA pesanan dari instruksi yang belum ada di recorded_orders"
+    )
+    constraints: list[PlanConstraint] | None = Field(None, max_length=50, description="Batasan per produk dari pemilik")
+    max_total: int | None = Field(None, ge=1, le=100_000, description="Batas jumlah semua produk")
+    max_cost: float | None = Field(None, gt=0, description="Batas modal dalam rupiah")
+    use_leftover: bool | None = Field(None, description="false bila pemilik tidak mau memakai sisa kemarin")
+
+
+class RequestPlanArgs(Args):
+    plan_id: str = Field(description="plan_id dari create_draft_plan")
+    reason: str = Field(min_length=10, max_length=1000, description="Alasan berbasis angka untuk pemilik")
+
+
 class UpdatePlanArgs(Args):
     reason: str = Field(min_length=5, description="Mengapa rencana diubah (berdasarkan hasil tool/keputusan pemilik)")
     steps: list[str] = Field(min_length=1, max_length=10, description="Sisa langkah rencana yang baru, berurutan")
@@ -174,6 +219,18 @@ async def _draft_promo(api: InternalApi, a: DraftPromoArgs) -> Any:
     return await api.post("/promotions", a.model_dump())
 
 
+async def _production_context(api: InternalApi, a: ProductionContextArgs) -> Any:
+    return await api.get("/production-context", {"target_date": a.target_date})
+
+
+async def _draft_plan(api: InternalApi, a: DraftPlanArgs) -> Any:
+    return await api.post("/production-plans", a.model_dump(exclude_none=True))
+
+
+async def _request_plan(api: InternalApi, a: RequestPlanArgs) -> Any:
+    return await api.post("/production-plans/submit", a.model_dump())
+
+
 def _pending(action_type: str) -> Callable[[InternalApi, Args], Awaitable[Any]]:
     async def handler(api: InternalApi, a: Args) -> Any:
         return await api.post("/pending-actions", {"action_type": action_type, **a.model_dump()})
@@ -204,6 +261,31 @@ TOOLS: dict[str, Tool] = {
     t.name: t
     for t in [
         Tool(
+            "get_production_context",
+            "read",
+            "Saran produksi yang sudah dihitung server untuk satu tanggal: per produk perkiraan eceran (forecast_qty), "
+            "pesanan (order_qty), sisa layak jual (leftover_qty), saran (suggested_qty), plus recorded_orders dan "
+            "warnings. Panggil ini lebih dulu untuk pertanyaan berapa yang harus dibuat.",
+            ProductionContextArgs,
+            _production_context,
+        ),
+        Tool(
+            "create_draft_plan",
+            "write_safe",
+            "Susun draf rencana produksi. Kirim hanya maksud pemilik (pesanan yang belum tercatat, batasan); "
+            "semua jumlah dihitung ulang oleh server. Tanpa batasan berarti memakai saran apa adanya.",
+            DraftPlanArgs,
+            _draft_plan,
+        ),
+        Tool(
+            "request_production_plan",
+            "critical",
+            "KRITIS: ajukan draf rencana produksi ke pemilik. Pemilik bisa mengoreksi jumlah sebelum menyetujui. "
+            "Rencana tidak berlaku sebelum disetujui.",
+            RequestPlanArgs,
+            _request_plan,
+        ),
+        Tool(
             "get_sales_summary",
             "read",
             "Omzet, jumlah transaksi, unit terjual, dan perbandingan dengan periode sebelumnya (persen perubahan).",
@@ -221,7 +303,8 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "get_stock_levels",
             "read",
-            "Stok saat ini vs stok minimum per produk, rata-rata terjual per hari (14 hari), harga, modal, "
+            "Stok minuman dan barang lain (bukan produk buatan harian): stok saat ini vs stok minimum per produk, "
+            "rata-rata terjual per hari (14 hari), harga, modal, "
             "supplier (supplier_id, nama, lokal atau tidak), on_order (sudah dipesan, belum diterima), dan "
             "restock_qty (saran restok 7 hari, sudah dikurangi on_order; 0 berarti tidak perlu PO baru).",
             StockLevelsArgs,
@@ -321,5 +404,21 @@ UPDATE_PLAN = {
 }
 
 
+CORE = (
+    "get_production_context",
+    "create_draft_plan",
+    "request_production_plan",
+    "get_sales_summary",
+    "get_top_products",
+    "get_stock_levels",
+    "generate_report",
+)
+
+
+def active_tools() -> dict[str, Tool]:
+    """Tool yang boleh dilihat dan dipanggil LLM. Tool lama hanya ikut bila LEGACY_FEATURES aktif."""
+    return TOOLS if settings.legacy_features else {n: TOOLS[n] for n in CORE}
+
+
 def declarations() -> list[dict[str, Any]]:
-    return [t.declaration() for t in TOOLS.values()] + [UPDATE_PLAN]
+    return [t.declaration() for t in active_tools().values()] + [UPDATE_PLAN]

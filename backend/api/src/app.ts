@@ -10,8 +10,11 @@ import { activityRouter } from './routes/activity.js';
 import { approvalsRouter } from './routes/approvals.js';
 import { classificationRouter } from './routes/classification.js';
 import { customersRouter } from './routes/customers.js';
+import { ordersRouter } from './routes/orders.js';
+import { productionRouter } from './routes/production.js';
+import { settingsRouter } from './routes/settings.js';
 import { meRouter } from './routes/me.js';
-import { internalRouter } from './routes/internal.js';
+import { internalRouter } from './routes/internal/index.js';
 import { productsRouter } from './routes/products.js';
 import { purchaseOrdersRouter } from './routes/purchaseOrders.js';
 import { reportsRouter } from './routes/reports.js';
@@ -45,13 +48,18 @@ export function createApp() {
   });
 
   app.use('/api/me', meRouter);
-  app.use('/api/products/classification', classificationRouter);
+  if (config.LEGACY_FEATURES) app.use('/api/products/classification', classificationRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/stock-movements', stockMovementsRouter);
   app.use('/api/sales', salesRouter);
-  app.use('/api/customers', customersRouter);
-  app.use('/api/suppliers', suppliersRouter);
-  app.use('/api/purchase-orders', purchaseOrdersRouter);
+  app.use('/api/orders', ordersRouter);
+  app.use('/api/production', productionRouter);
+  app.use('/api/settings', settingsRouter);
+  if (config.LEGACY_FEATURES) {
+    app.use('/api/customers', customersRouter);
+    app.use('/api/suppliers', suppliersRouter);
+    app.use('/api/purchase-orders', purchaseOrdersRouter);
+  }
   app.use('/api/analytics', analyticsRouter);
   app.use('/api/agent', agentRouter);
   app.use('/api/approvals', approvalsRouter);
@@ -69,6 +77,11 @@ export function createApp() {
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof HttpError) {
       res.status(err.status).json({ error: err.message });
+      return;
+    }
+    // Badan permintaan rusak atau terlalu besar: kesalahan klien, bukan server
+    if (err?.type === 'entity.parse.failed' || err?.type === 'entity.too.large') {
+      res.status(err.status).json({ error: 'Permintaan tidak dapat dibaca.' });
       return;
     }
     console.error(err);

@@ -18,7 +18,7 @@ from .internal_api import HttpInternalApi, InternalApi, ToolError
 from .llm import Content, LLMClient, LLMError, default_llm
 from .prompts import EXECUTE_PROMPT, PLAN_SCHEMA, planning_prompt, system_prompt
 from .store import RunStore
-from .tools import TOOLS, UpdatePlanArgs, declarations
+from .tools import UpdatePlanArgs, active_tools, declarations
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +26,9 @@ MAX_TOOL_CALLS = 10
 MAX_PLAN_UPDATES = 3
 TOOL_TIMEOUT_S = 20
 RUN_BUDGET_MS = 120_000
+
+
+ARTIFACT_KEYS = (("plan_id", "plan"), ("po_id", "po"), ("promo_id", "promo"), ("report_id", "report"))
 
 
 class AgentFailure(Exception):
@@ -246,7 +249,7 @@ class Agent:
                 if call.name == "update_plan":
                     responses.append(await self._update_plan(run, state, call.args, call.id))
                     continue
-                tool = TOOLS.get(call.name)
+                tool = active_tools().get(call.name)
                 if tool is None:
                     responses.append(_fr(call.name, {"error": f"Tool '{call.name}' tidak tersedia."}, call.id))
                     continue
@@ -287,7 +290,7 @@ class Agent:
                 )
 
                 if ok and tool.kind == "write_safe":
-                    for key, kind in (("po_id", "po"), ("promo_id", "promo"), ("report_id", "report")):
+                    for key, kind in ARTIFACT_KEYS:
                         if key in output:
                             state["artifacts"].append({"type": kind, "id": output[key], "status": "draft"})
                 if ok and tool.kind == "critical":  # GATE: tunggu keputusan owner

@@ -1,7 +1,8 @@
-// Contoh instruksi untuk AI agent (dipakai Dashboard dan Agent Workspace).
+// Contoh instruksi untuk AI agent (dipakai Dashboard dan halaman Agent).
+export const ASK_PLAN = 'Siapkan rencana produksi untuk hari produksi berikutnya.';
 export const SUGGESTED_INSTRUCTIONS = [
-  'Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?',
-  'Produk apa yang perlu segera direstok? Siapkan draf PO-nya.',
+  ASK_PLAN,
+  'Modal untuk besok maksimal Rp400.000. Berapa yang sebaiknya dibuat?',
+  'Besok jangan buat Arem Bukhari dulu, siapkan rencananya.',
   'Buatkan laporan penjualan mingguan.',
-  'Produk mana yang lambat laku dan perlu dipromosikan?',
 ];

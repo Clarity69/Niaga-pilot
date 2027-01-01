@@ -11,7 +11,7 @@ export const productsRouter = Router();
 productsRouter.use(requireAuth);
 
 const PRODUCT_FIELDS =
-  'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, is_raw_material, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
+  'id, sku, name, category, price, cost, stock, min_stock, unit, is_active, is_raw_material, is_produced, supplier_id, updated_at, supplier:suppliers(id, name, is_local)';
 
 const productInput = z.object({
   sku: z.string().trim().min(1, 'wajib diisi').max(30),
@@ -24,6 +24,8 @@ const productInput = z.object({
   supplier_id: uuid.nullable().optional(),
   // Bahan baku (mis. es batu): dibeli & dipantau stoknya, tidak dijual
   is_raw_material: z.boolean().optional(),
+  // Dibuat sendiri setiap hari (arem-arem, kue): stok lewat produksi & tutup hari
+  is_produced: z.boolean().optional(),
 });
 
 /** Pastikan supplier milik usaha yang sama (service role bypass RLS, jadi wajib dicek manual). */
@@ -36,6 +38,11 @@ async function assertSupplier(businessId: string, supplierId: string | null | un
     .eq('business_id', businessId)
     .maybeSingle();
   if (!data) throw new HttpError(400, 'Supplier tidak ditemukan.');
+}
+
+function assertKind(p: { is_raw_material?: boolean; is_produced?: boolean }) {
+  if (p.is_raw_material && p.is_produced)
+    throw new HttpError(400, 'Produk tidak bisa sekaligus bahan baku dan buatan sendiri.');
 }
 
 // GET /api/products?q=&category=&status=all|active|inactive|critical&kind=all|menu|raw
@@ -62,8 +69,29 @@ productsRouter.get('/', async (req, res) => {
 
   let rows = unwrap(await query);
   // Filter "stok kritis" membandingkan dua kolom (stock ≤ min_stock), dilakukan di sini.
-  if (status === 'critical') rows = rows.filter((p) => p.stock <= p.min_stock);
-  res.json({ data: rows });
+  if (status === 'critical') rows = rows.filter((p) => !p.is_produced && p.stock <= p.min_stock);
+  // Harga yang dipakai kasir (sama dengan effective_price di SQL): harga normal dikurangi promo aktif
+  const now = new Date().toISOString();
+  const promos = unwrap(
+    await supabaseAdmin
+      .from('promotions')
+      .select('product_id, discount_pct')
+      .eq('business_id', req.auth!.businessId)
+      .eq('status', 'active')
+      .lte('start_at', now)
+      .gte('end_at', now),
+  );
+  const discount = new Map<string, number>();
+  for (const p of promos)
+    discount.set(p.product_id, Math.max(discount.get(p.product_id) ?? 0, Number(p.discount_pct)));
+  res.json({
+    data: rows.map((p) => ({
+      ...p,
+      sale_price: discount.has(p.id)
+        ? Math.round(Number(p.price) * (1 - discount.get(p.id)! / 100))
+        : Number(p.price),
+    })),
+  });
 });
 
 productsRouter.get('/:id', async (req, res) => {
@@ -99,6 +127,7 @@ productsRouter.get('/:id/movements', async (req, res) => {
 // Tambah produk (owner). Stok awal 0; stok diisi lewat mutasi "masuk" agar tercatat riwayatnya.
 productsRouter.post('/', requireRole('owner'), async (req, res) => {
   const input = parse(productInput, req.body);
+  assertKind(input);
   await assertSupplier(req.auth!.businessId, input.supplier_id);
   const product = unwrap(
     await supabaseAdmin
@@ -129,12 +158,13 @@ productsRouter.patch('/:id', requireRole('owner'), async (req, res) => {
   const before = unwrap(
     await supabaseAdmin
       .from('products')
-      .select('price, name')
+      .select('price, name, is_raw_material, is_produced')
       .eq('id', id)
       .eq('business_id', req.auth!.businessId)
       .single(),
     'Produk tidak ditemukan.',
   );
+  assertKind({ ...before, ...input });
   const product = unwrap(
     await supabaseAdmin
       .from('products')

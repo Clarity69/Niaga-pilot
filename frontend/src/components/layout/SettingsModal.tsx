@@ -1,4 +1,6 @@
 import { useId, type ReactNode } from 'react';
+import { useAuth } from '../../auth/useAuth';
+import { BusinessSettings } from './BusinessSettings';
 import { Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, type IconType } from '../icons';
 import { Modal } from '../ui/Modal';
 import { followSystemMode, setMode, type ModeChoice } from '../../theme/mode';
@@ -76,9 +78,11 @@ const SIDEBAR_OPTIONS: Option<'wide' | 'rail'>[] = [
 export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const mode = useModeChoice();
   const collapsed = useSidebarCollapsed();
+  const { isOwner } = useAuth();
   return (
     <Modal open={open} onClose={onClose} title="Pengaturan">
-      <div className="flex flex-col gap-6 px-5 py-5">
+      <div className="flex flex-col gap-6">
+        {open && isOwner && <BusinessSettings />}
         <Segmented
           legend="Tampilan"
           hint="Otomatis mengikuti pengaturan terang/gelap perangkat."
@@ -93,7 +97,9 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           options={SIDEBAR_OPTIONS}
           onChange={(v) => setSidebarCollapsed(v === 'rail')}
         />
-        <p className="text-sm text-ink-500">Pilihan ini disimpan di perangkat ini saja.</p>
+        <p className="text-sm text-ink-500">
+          Pilihan tampilan dan sidebar disimpan di perangkat ini saja.
+        </p>
       </div>
     </Modal>
   );

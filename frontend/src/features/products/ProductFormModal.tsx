@@ -5,6 +5,7 @@ import { Field, Input, Select } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../components/ui/toast-context';
 import { Term } from '../../components/ui/Term';
+import { env } from '../../lib/env';
 import { api } from '../../lib/api';
 import type { Product, Supplier } from '../../lib/types';
 
@@ -35,7 +36,11 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
     unit: product?.unit ?? 'pcs',
     supplier_id: product?.supplier_id ?? '',
   });
-  const [raw, setRaw] = useState(product?.is_raw_material ?? false);
+  const [kind, setKind] = useState<'made' | 'bought' | 'raw'>(
+    product?.is_raw_material ? 'raw' : product?.is_produced || !product ? 'made' : 'bought',
+  );
+  const raw = kind === 'raw';
+  const made = kind === 'made';
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
@@ -56,17 +61,22 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
       // Bahan baku tidak dijual: harga jual 0
       price: raw ? 0 : price,
       cost,
-      min_stock: Number(form.min_stock),
+      min_stock: made ? 0 : Number(form.min_stock),
       unit: form.unit,
       supplier_id: form.supplier_id || null,
       is_raw_material: raw,
+      is_produced: made,
     };
     try {
       if (product)
         await api(`/api/products/${product.id}`, { method: 'PATCH', body: JSON.stringify(body) });
       else await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
       toast.show(
-        product ? 'Produk diperbarui.' : 'Produk ditambahkan. Isi stok awal lewat "Mutasi stok".',
+        product
+          ? 'Produk diperbarui.'
+          : made
+            ? 'Produk ditambahkan. Catat jumlah jadinya di menu Produksi.'
+            : 'Produk ditambahkan. Isi stok awal lewat "Mutasi stok".',
       );
       onSaved();
       onClose();
@@ -97,20 +107,23 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
         <Field label="Nama produk" className="sm:col-span-2">
           <Input value={form.name} onChange={set('name')} required minLength={2} />
         </Field>
-        <label className="flex min-h-11 items-start gap-3 rounded-xl bg-well px-3 py-2.5 text-sm sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={raw}
-            onChange={(e) => setRaw(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-primary-600"
-          />
-          <span>
-            <span className="font-medium text-ink-900">Bahan baku</span>
-            <span className="block text-ink-500">
-              Dibeli dari supplier dan dipantau stoknya, tetapi tidak dijual (mis. es batu).
-            </span>
-          </span>
-        </label>
+        <Field
+          label="Jenis"
+          className="sm:col-span-2"
+          hint={
+            made
+              ? 'Ikut dihitung di rencana produksi. Stoknya dari jumlah jadi dan tutup hari.'
+              : raw
+                ? 'Dipantau stoknya, tetapi tidak dijual.'
+                : 'Stoknya dicatat lewat mutasi stok.'
+          }
+        >
+          <Select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="made">Dibuat sendiri setiap hari (arem-arem, kue)</option>
+            <option value="bought">Dijual, tidak ikut rencana produksi (minuman)</option>
+            <option value="raw">Bahan baku (tidak dijual)</option>
+          </Select>
+        </Field>
         <Field
           label={
             <>
@@ -162,17 +175,19 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
             className="tabular-nums"
           />
         </Field>
-        <Field label="Stok minimum" hint="Di bawah angka ini stok dianggap kritis">
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            value={form.min_stock}
-            onChange={set('min_stock')}
-            required
-            className="tabular-nums"
-          />
-        </Field>
+        {!made && (
+          <Field label="Stok minimum" hint="Di bawah angka ini stok dianggap kritis">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={form.min_stock}
+              onChange={set('min_stock')}
+              required
+              className="tabular-nums"
+            />
+          </Field>
+        )}
         <Field label="Satuan">
           <Input
             value={form.unit}
@@ -181,24 +196,26 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }: Props
             placeholder="pcs, kotak, bungkus…"
           />
         </Field>
-        <Field
-          label={
-            <>
-              <Term>Supplier</Term> utama
-            </>
-          }
-          className="sm:col-span-2"
-        >
-          <Select value={form.supplier_id} onChange={set('supplier_id')}>
-            <option value="">Tidak ada</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.is_local ? ' (lokal)' : ''}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        {env.legacy && (
+          <Field
+            label={
+              <>
+                <Term>Supplier</Term> utama
+              </>
+            }
+            className="sm:col-span-2"
+          >
+            <Select value={form.supplier_id} onChange={set('supplier_id')}>
+              <option value="">Tidak ada</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.is_local ? ' (lokal)' : ''}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         {error && (
           <div className="sm:col-span-2">
             <ErrorBanner message={error} />

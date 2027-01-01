@@ -1,12 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { ActionError, executeAction, releaseTarget, type PendingAction } from '../lib/actions.js';
+import {
+  ActionError,
+  executeAction,
+  releaseTarget,
+  type FinalQuantities,
+  type PendingAction,
+} from '../lib/actions.js';
 import { callAi } from '../lib/aiService.js';
 import { audit } from '../lib/audit.js';
 import { unwrap } from '../lib/db.js';
+import { expirePending, ordersChangedSince } from '../lib/production.js';
 import { HttpError } from '../lib/http.js';
 import { supabaseAdmin } from '../lib/supabase.js';
-import { idParam, parse } from '../lib/validate.js';
+import { idParam, parse, uuid } from '../lib/validate.js';
 import { requireAuth, requireRole, type AuthContext } from '../middleware/auth.js';
 
 /**
@@ -17,7 +24,7 @@ export const approvalsRouter = Router();
 approvalsRouter.use(requireAuth);
 
 const FIELDS =
-  'id, run_id, action_type, payload, reason_from_agent, status, decision_note, decided_at, executed_at, result, created_at, decided_by, run:agent_runs(instruction)';
+  'id, run_id, action_type, payload, reason_from_agent, status, decision_note, decided_at, executed_at, result, created_at, expires_at, decided_by, run:agent_runs(instruction)';
 
 // GET /api/approvals?status=pending|history&limit=
 approvalsRouter.get('/', async (req, res) => {
@@ -28,6 +35,7 @@ approvalsRouter.get('/', async (req, res) => {
     }),
     req.query,
   );
+  await expirePending(req.auth!.businessId);
   let query = supabaseAdmin
     .from('pending_actions')
     .select(FIELDS)
@@ -47,9 +55,21 @@ approvalsRouter.get('/', async (req, res) => {
     const { data } = await supabaseAdmin.from('profiles').select('id, full_name').in('id', ids);
     data?.forEach((p) => names.set(p.id, p.full_name));
   }
+  // Pesanan bertambah/berubah setelah rencana disusun → pemilik perlu tahu sebelum menyetujui
+  const stale = new Set<string>();
+  if (q.status === 'pending')
+    await Promise.all(
+      rows
+        .filter((r) => r.action_type === 'approve_production_plan')
+        .map(async (r) => {
+          const date = String((r.payload as { target_date?: string }).target_date);
+          if (await ordersChangedSince(req.auth!.businessId, date, r.created_at)) stale.add(r.id);
+        }),
+    );
   res.json({
     data: rows.map(({ decided_by, run, ...r }) => ({
       ...r,
+      orders_changed: stale.has(r.id),
       instruction: (run as { instruction?: string } | null)?.instruction ?? null,
       decided_by_name: decided_by ? (names.get(decided_by) ?? null) : null,
     })),
@@ -58,6 +78,7 @@ approvalsRouter.get('/', async (req, res) => {
 
 // GET /api/approvals/count → jumlah yang menunggu (badge navigasi)
 approvalsRouter.get('/count', async (req, res) => {
+  await expirePending(req.auth!.businessId);
   const { count, error } = await supabaseAdmin
     .from('pending_actions')
     .select('id', { count: 'exact', head: true })
@@ -77,6 +98,7 @@ async function claim(
   status: 'approved' | 'rejected',
   note: string | null,
 ) {
+  await expirePending(auth.businessId);
   const rows = unwrap(
     await supabaseAdmin
       .from('pending_actions')
@@ -89,6 +111,7 @@ async function claim(
       .eq('id', id)
       .eq('business_id', auth.businessId)
       .eq('status', 'pending')
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .select('id, run_id, business_id, action_type, payload, reason_from_agent'),
   );
   if (rows.length === 0) {
@@ -98,6 +121,11 @@ async function claim(
       .eq('id', id)
       .eq('business_id', auth.businessId)
       .maybeSingle();
+    if (data?.status === 'expired')
+      throw new HttpError(
+        409,
+        'Permintaan ini sudah kedaluwarsa atau diganti rencana yang lebih baru.',
+      );
     throw data
       ? new HttpError(409, 'Permintaan ini sudah diputuskan sebelumnya.')
       : new HttpError(404, 'Permintaan persetujuan tidak ditemukan.');
@@ -114,23 +142,85 @@ async function resumeAgent(
 ) {
   if (!a.run_id) return false;
   try {
-    await callAi(
-      '/agent/resume',
-      { run_id: a.run_id, pending_action_id: a.id, decision, note, result },
-      15_000,
-    );
+    await callAi('/agent/resume', {
+      run_id: a.run_id,
+      pending_action_id: a.id,
+      decision,
+      note,
+      result,
+    });
     return true;
   } catch (e) {
     console.error('Gagal melanjutkan agent run', a.run_id, e);
+    // Jangan biarkan run menggantung selamanya di "menunggu persetujuan"
+    const { count } = await supabaseAdmin
+      .from('pending_actions')
+      .select('id', { count: 'exact', head: true })
+      .eq('run_id', a.run_id)
+      .eq('status', 'pending');
+    if (!count)
+      await supabaseAdmin
+        .from('agent_runs')
+        .update(
+          decision === 'approved'
+            ? {
+                status: 'completed',
+                summary: 'Disetujui dan sudah dijalankan. Ringkasan akhir agent tidak tersedia.',
+              }
+            : {
+                status: 'failed',
+                error:
+                  'Keputusan tersimpan, tetapi agent tidak bisa melanjutkan. Beri instruksi baru.',
+              },
+        )
+        .eq('id', a.run_id)
+        .eq('status', 'awaiting_approval');
     return false;
   }
+}
+
+/** Koreksi jumlah hanya untuk produk yang memang ada di rencana itu. Diperiksa sebelum aksi diklaim. */
+async function checkFinal(
+  auth: AuthContext,
+  id: string,
+  items: { product_id: string; qty: number }[],
+): Promise<FinalQuantities> {
+  const action = unwrap(
+    await supabaseAdmin
+      .from('pending_actions')
+      .select('action_type, payload')
+      .eq('id', id)
+      .eq('business_id', auth.businessId)
+      .maybeSingle(),
+    'Permintaan persetujuan tidak ditemukan.',
+  );
+  if (action.action_type !== 'approve_production_plan')
+    throw new HttpError(400, 'Jumlah hanya bisa dikoreksi pada rencana produksi.');
+  const allowed = new Set(
+    (action.payload as { items: { product_id: string }[] }).items.map((i) => i.product_id),
+  );
+  if (items.some((i) => !allowed.has(i.product_id)))
+    throw new HttpError(400, 'Ada produk yang tidak termasuk dalam rencana ini.');
+  return Object.fromEntries(items.map((i) => [i.product_id, i.qty]));
 }
 
 // POST /api/approvals/:id/approve (owner) → eksekusi → audit → lanjutkan agent
 approvalsRouter.post('/:id/approve', requireRole('owner'), async (req, res) => {
   const auth = req.auth!;
   const { id } = parse(idParam, req.params);
-  parse(z.object({}).strict(), req.body ?? {});
+  const body = parse(
+    z
+      .object({
+        // Hanya untuk rencana produksi: jumlah yang dikoreksi pemilik
+        items: z
+          .array(z.object({ product_id: uuid, qty: z.number().int().min(0).max(5000) }).strict())
+          .max(200)
+          .optional(),
+      })
+      .strict(),
+    req.body ?? {},
+  );
+  const final = body.items ? await checkFinal(auth, id, body.items) : {};
   const action = await claim(auth, id, 'approved', null);
   await audit(auth, 'approval.approved', {
     pending_action_id: id,
@@ -138,7 +228,7 @@ approvalsRouter.post('/:id/approve', requireRole('owner'), async (req, res) => {
   });
 
   try {
-    const result = await executeAction(action, auth);
+    const result = await executeAction(action, auth, final);
     unwrap(
       await supabaseAdmin
         .from('pending_actions')

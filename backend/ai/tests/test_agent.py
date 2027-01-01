@@ -4,15 +4,20 @@ import asyncio
 import json
 from typing import Any
 
+import pytest
+
 from app.agent.internal_api import ToolError
 from app.agent.llm import LLMError, LLMResult, parse_content
 from app.agent.loop import MAX_TOOL_CALLS, Agent, ResumeError
+from app.agent.simulation import SimulatedLLM, parse_rules
+from app.agent.tools import CORE, active_tools
+from app.config import settings
 
 CTX = {
     "business_id": "biz-1",
     "user_id": "user-1",
     "user_name": "Sari",
-    "business_name": "Hugo Rumah Arem Arem",
+    "business_name": "Rumah Arem Contoh",
     "business_city": "Bontang",
     "instruction": "Kenapa penjualan minggu ini turun?",
 }
@@ -63,6 +68,18 @@ class FakeApi:
             return {"revenue": 9679000, "revenue_prev": 15707000, "revenue_change_pct": -38.4}
         if path == "/stock-levels":
             return {"products": [{"product_id": "p-amplang", "name": "Amplang", "stock": 0, "min_stock": 20}]}
+        if path == "/production-context":
+            return {
+                "target_date": "2027-01-04",
+                "target_text": "Senin, 4 Januari 2027",
+                "total": 30,
+                "recorded_orders": [],
+                "warnings": [],
+                "products": [
+                    {"product_id": "p-tuna", "name": "Arem Tuna Pedas Kemangi", "suggested_qty": 20},
+                    {"product_id": "p-bukhari", "name": "Arem Bukhari", "suggested_qty": 10},
+                ],
+            }
         if path == "/suppliers":
             return {"suppliers": [{"supplier_id": "s-1", "name": "UD Amplang", "products": []}]}
         raise ToolError(f"path tidak dikenal {path}")
@@ -72,6 +89,17 @@ class FakeApi:
         if path == "/purchase-orders":
             total = sum(i["qty"] for i in body["items"]) * 18000
             return {"po_id": f"po-{len(self.posts)}", "status": "draft", "total": total}
+        if path == "/production-plans":
+            total = body.get("max_total", 30)
+            return {"plan_id": f"plan-{len(self.posts)}", "status": "draft", "target_text": "Senin", "total": total}
+        if path == "/production-plans/submit":
+            self.pa += 1
+            return {
+                "pending_action_id": f"pa-{self.pa}",
+                "status": "pending",
+                "action_type": "approve_production_plan",
+                "payload": {"plan_id": body["plan_id"]},
+            }
         if path == "/reports":
             return {"report_id": "rep-1", "title": "Laporan Penjualan & Stok 7 Hari", "files": []}
         if path == "/pending-actions":
@@ -122,7 +150,12 @@ def types(store: MemStore) -> list[str]:
     return [s["type"] + (f":{s.get('tool_name')}" if s.get("tool_name") else "") for s in store.steps]
 
 
-def test_full_flow_reject_then_approve():
+@pytest.fixture
+def legacy(monkeypatch):
+    monkeypatch.setattr(settings, "legacy_features", True)
+
+
+def test_full_flow_reject_then_approve(legacy):
     script = [
         PLAN,
         call("get_sales_summary", {"period_days": 7}),
@@ -259,3 +292,79 @@ def test_report_is_an_artifact_and_nulls_are_ignored():
     assert api.posts == [("/reports", {"period_days": 7})]
     final = [s for s in store.steps if s["type"] == "final"][-1]
     assert {"type": "report", "id": "rep-1", "status": "draft"} in final["output"]["artifacts"]
+
+
+def test_core_tools_hide_legacy():
+    assert set(active_tools()) == set(CORE)
+    assert "create_draft_po" not in active_tools()
+
+
+def test_hidden_tool_cannot_be_called():
+    """Menyembunyikan tool saja tidak cukup: panggilannya juga harus ditolak."""
+
+    async def scenario():
+        agent, store, llm, api = make([PLAN, call("create_draft_po", {"supplier_id": "s", "items": []}), say("ok")])
+        await agent.start(CTX)
+        await settle(agent)
+        assert api.posts == []
+
+    asyncio.run(scenario())
+
+
+def test_production_plan_reject_revise_approve():
+    tuna = {"product_id": "p-tuna", "action": "set", "qty": 15, "reason": "ikan tinggal sedikit"}
+    script = [
+        PLAN,
+        call("get_production_context"),
+        # tanggal salah format ditolak sebelum sampai ke server
+        call("create_draft_plan", {"target_date": "besok"}),
+        call("create_draft_plan", {"target_date": "2027-01-04", "constraints": None}),
+        call("request_production_plan", {"plan_id": "plan-1", "reason": "Rata-rata 30 buah per hari"}),
+        call("create_draft_plan", {"target_date": "2027-01-04", "constraints": [tuna]}),
+        call("request_production_plan", {"plan_id": "plan-3", "reason": "Tuna dikurangi menjadi 15"}),
+        say("- Rencana: disetujui."),
+    ]
+
+    async def scenario():
+        agent, store, llm, api = make(script)
+        rid = await agent.start({**CTX, "instruction": "Besok buat berapa?"})
+        await settle(agent)
+        assert store.runs[rid]["status"] == "awaiting_approval"
+        await agent.resume(rid, "pa-1", "rejected", "Tuna cukup 15", None)
+        await settle(agent)
+        await agent.resume(rid, "pa-2", "approved", None, {"total": 25})
+        await settle(agent)
+        assert store.runs[rid]["status"] == "completed"
+        drafts = [b for p, b in api.posts if p == "/production-plans"]
+        assert drafts == [{"target_date": "2027-01-04"}, {"target_date": "2027-01-04", "constraints": [tuna]}]
+        arts = store.steps[-1]["output"]["artifacts"]
+        assert [a["id"] for a in arts if a["type"] == "plan"] == ["plan-1", "plan-3"]
+
+    asyncio.run(scenario())
+
+
+def test_simulation_flow_is_labelled_and_uses_real_gate():
+    async def scenario():
+        store, api = MemStore(), FakeApi()
+        agent = Agent(store, llm_factory=SimulatedLLM, api_factory=lambda b, r: api)
+        rid = await agent.start({**CTX, "instruction": "Siapkan produksi besok, jangan buat bukhari"})
+        await settle(agent)
+        assert store.runs[rid]["status"] == "awaiting_approval"
+        assert api.posts[0][1]["constraints"][0]["product_id"] == "p-bukhari"
+        await agent.resume(rid, "pa-1", "rejected", "maksimal 20", None)
+        await settle(agent)
+        again = [b for p, b in api.posts if p == "/production-plans"][1]
+        assert again["max_total"] == 20 and again["constraints"][0]["product_id"] == "p-bukhari"
+        await agent.resume(rid, "pa-2", "approved", None, {"total": 20})
+        await settle(agent)
+        assert store.runs[rid]["status"] == "completed"
+        assert store.runs[rid]["summary"].startswith("[Simulasi")
+
+    asyncio.run(scenario())
+
+
+def test_simulation_rules():
+    products = [{"product_id": "b", "name": "Arem Bukhari"}, {"product_id": "t", "name": "Arem Tuna Pedas"}]
+    assert parse_rules("modal maksimal Rp300 ribu", products) == {"max_cost": 300_000}
+    assert parse_rules("maksimal 120 buah", products) == {"max_total": 120}
+    assert parse_rules("siapkan produksi besok", products) == {}

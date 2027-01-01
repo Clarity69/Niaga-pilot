@@ -15,7 +15,8 @@ export interface PendingAction {
   id: string;
   run_id: string | null;
   business_id: string;
-  action_type: 'send_po' | 'apply_promo' | 'update_price' | 'adjust_stock';
+  action_type:
+    'approve_production_plan' | 'send_po' | 'apply_promo' | 'update_price' | 'adjust_stock';
   payload: Record<string, unknown>;
   reason_from_agent: string;
 }
@@ -219,8 +220,35 @@ async function adjustStock(a: PendingAction, auth: AuthContext): Promise<Result>
   };
 }
 
-export async function executeAction(a: PendingAction, auth: AuthContext): Promise<Result> {
+/** Jumlah akhir per product_id, sudah divalidasi di rute persetujuan. */
+export type FinalQuantities = Record<string, number>;
+
+async function approvePlan(
+  a: PendingAction,
+  auth: AuthContext,
+  final: FinalQuantities,
+): Promise<Result> {
+  const { data, error } = await supabaseAdmin.rpc('approve_production_plan', {
+    p_business_id: a.business_id,
+    p_user_id: auth.userId,
+    p_plan_id: String(a.payload.plan_id),
+    p_final: final,
+  });
+  if (error) {
+    if (error.code === 'P0001') throw new ActionError(error.message);
+    throw error;
+  }
+  return data as Result;
+}
+
+export async function executeAction(
+  a: PendingAction,
+  auth: AuthContext,
+  final: FinalQuantities = {},
+): Promise<Result> {
   switch (a.action_type) {
+    case 'approve_production_plan':
+      return approvePlan(a, auth, final);
     case 'send_po':
       return sendPo(a, auth);
     case 'apply_promo':
@@ -236,7 +264,13 @@ export async function executeAction(a: PendingAction, auth: AuthContext): Promis
 
 /** Saat ditolak/gagal: kembalikan objek terkait agar tidak menggantung di "pending_approval". */
 export async function releaseTarget(a: PendingAction, status: 'rejected' | 'draft') {
-  if (a.action_type === 'send_po') {
+  if (a.action_type === 'approve_production_plan') {
+    await supabaseAdmin
+      .from('production_plans')
+      .update({ status })
+      .eq('id', String(a.payload.plan_id))
+      .eq('status', 'pending_approval');
+  } else if (a.action_type === 'send_po') {
     await supabaseAdmin
       .from('purchase_orders')
       .update({ status })

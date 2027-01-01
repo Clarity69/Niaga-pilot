@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .agent.router import router as agent_router
+from .config import settings
 from .ml.model import load_artifact
 from .ml.router import router as ml_router
 
@@ -23,4 +24,4 @@ app.include_router(agent_router)
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": "ai"}
+    return {"status": "ok", "service": "ai", "mode": settings.llm_provider}

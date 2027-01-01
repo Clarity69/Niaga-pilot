@@ -22,6 +22,10 @@ export interface Product {
   is_active: boolean;
   /** Bahan baku (mis. es batu): dibeli & dipantau stoknya, tidak dijual. */
   is_raw_material: boolean;
+  /** Dibuat sendiri setiap hari: stoknya lewat Produksi & Tutup hari. */
+  is_produced: boolean;
+  /** Harga di kasir (harga normal dikurangi promo aktif). */
+  sale_price: number;
   supplier_id: string | null;
   supplier: SupplierRef | null;
 }
@@ -43,23 +47,153 @@ export interface Customer {
   lng: number | null;
 }
 
+export type PaymentMethod = 'cash' | 'qris' | 'transfer';
+
 export interface SaleListItem {
   id: string;
   channel: Channel;
   total: number;
+  payment_method: PaymentMethod;
+  customer_name: string | null;
+  /** Stok tercatat kurang saat order disimpan (jumlah jadi mungkin belum dicatat). */
+  stock_warning: boolean;
+  special_order_id: string | null;
+  voided_at: string | null;
   created_at: string;
   item_count: number;
-  customer: { id: string; name: string; area: string | null } | null;
 }
 
-export interface SaleDetail extends Omit<SaleListItem, 'item_count' | 'customer'> {
-  customer: { id: string; name: string; phone: string | null; area: string | null } | null;
+export interface SaleDetail extends Omit<SaleListItem, 'item_count'> {
+  cash_received: number | null;
+  cashier_name: string | null;
+  void_reason: string | null;
+  can_void: boolean;
   sale_items: {
     id: string;
     qty: number;
     price: number;
     product: { id: string; sku: string; name: string; unit: string };
   }[];
+}
+
+export interface SalesToday {
+  date: string;
+  total: number;
+  transactions: number;
+  received: Record<PaymentMethod, number>;
+  /** Uang muka pesanan yang diserahkan hari ini (sudah diterima sebelumnya). */
+  deposits_used: number;
+  /** Uang muka dari pesanan yang dicatat hari ini. */
+  deposits_new: number;
+  voided: number;
+  stock_warnings: number;
+}
+
+// ---------- Produksi harian ----------
+export interface PlanItem {
+  product_id: string;
+  name: string;
+  category: string;
+  unit: string;
+  unit_cost: number;
+  forecast_qty: number;
+  order_qty: number;
+  leftover_qty: number;
+  suggested_qty: number;
+  basis: { days_used?: number; days_seen?: number; soldout_days?: number; adjustments?: string[] };
+}
+
+export interface PlanSuggestion {
+  target_date: string;
+  target_text: string;
+  items: PlanItem[];
+  total: number;
+  total_cost: number;
+  orders: { title: string; customer_name: string; due_time: string | null; pieces: number }[];
+  extra_orders: { label: string; pieces: number }[];
+  warnings: string[];
+}
+
+export interface ApprovedPlan {
+  id: string;
+  target_date: string;
+  note: string | null;
+  approved_at: string;
+  created_by_agent_run: string | null;
+  approver: { full_name: string } | null;
+  items: {
+    product_id: string;
+    order_qty: number;
+    suggested_qty: number;
+    final_qty: number;
+    product: { name: string; category: string; unit: string };
+  }[];
+}
+
+export interface PlanState {
+  approved: ApprovedPlan | null;
+  pending: boolean;
+  orders_changed: boolean;
+}
+
+export interface ProductionToday {
+  date: string;
+  closed_today: boolean;
+  last_closing: { closing_date: string; closed_at: string; note: string | null } | null;
+  /** Hari terakhir yang punya kegiatan tetapi belum ditutup. */
+  unclosed_day: string | null;
+  products: {
+    id: string;
+    name: string;
+    category: string;
+    unit: string;
+    stock: number;
+    produced: number;
+    sold: number;
+    reserved: number;
+    plan_qty: number | null;
+  }[];
+  entries: {
+    id: string;
+    product_id: string;
+    qty: number;
+    created_at: string;
+    voided_at: string | null;
+    product: { name: string; unit: string };
+  }[];
+  plan: PlanState;
+  next: PlanState & { date: string };
+}
+
+export interface ProductionDay {
+  day: string;
+  product_id: string;
+  name: string;
+  unit: string;
+  produced: number;
+  sold: number;
+  sold_order: number;
+  kept: number | null;
+  wasted: number | null;
+  difference: number | null;
+  closed: boolean;
+  planned: number | null;
+}
+
+export interface SpecialOrder {
+  id: string;
+  customer_name: string;
+  title: string;
+  due_date: string;
+  due_time: string | null;
+  box_count: number | null;
+  total_price: number;
+  deposit: number;
+  note: string | null;
+  status: 'confirmed' | 'completed' | 'cancelled';
+  cancel_reason: string | null;
+  created_at: string;
+  items: { product_id: string; qty: number; product: { name: string; unit: string } }[];
 }
 
 export interface Supplier {
@@ -168,8 +302,9 @@ export type RunStatus =
   'planning' | 'running' | 'awaiting_approval' | 'completed' | 'failed' | 'cancelled';
 export type StepType =
   'plan' | 'tool_call' | 'tool_result' | 'reasoning' | 'approval_request' | 'final';
-export type ActionType = 'send_po' | 'apply_promo' | 'update_price' | 'adjust_stock';
-export type ActionStatus = 'pending' | 'approved' | 'rejected' | 'executed' | 'failed';
+export type ActionType =
+  'approve_production_plan' | 'send_po' | 'apply_promo' | 'update_price' | 'adjust_stock';
+export type ActionStatus = 'pending' | 'approved' | 'rejected' | 'executed' | 'failed' | 'expired';
 
 export interface PlanStep {
   step: number;
@@ -211,6 +346,9 @@ export interface PendingAction {
   executed_at: string | null;
   result: Record<string, unknown> | null;
   created_at: string;
+  expires_at?: string | null;
+  /** Ada pesanan yang masuk/berubah setelah rencana disusun. */
+  orders_changed?: boolean;
   instruction?: string | null;
   decided_by_name?: string | null;
 }

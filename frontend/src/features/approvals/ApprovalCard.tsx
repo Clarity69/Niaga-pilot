@@ -1,14 +1,15 @@
-import { CheckCircle2, Hand, Loader2, Lock, XCircle } from '../../components/icons';
+import { CheckCircle2, Clock, Hand, Loader2, Lock, XCircle } from '../../components/icons';
 import { useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Field';
+import { Notice } from '../../components/ui/Notice';
 import { Term } from '../../components/ui/Term';
 import { useToast } from '../../components/ui/toast-context';
 import { api, ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import type { PendingAction } from '../../lib/types';
+import type { PendingAction, PlanItem } from '../../lib/types';
 import { ActionDetails, ActionTitle } from './ActionDetails';
 import { resultText } from './actionResult';
 import { ACTION_META } from './actionMeta';
@@ -35,6 +36,7 @@ const STATUS = {
     icon: XCircle,
     ring: 'border-danger-600/50',
   },
+  expired: { text: 'Kedaluwarsa', tone: 'neutral', icon: Clock, ring: 'border-border' },
 } as const;
 
 /**
@@ -58,6 +60,13 @@ export function ApprovalCard({
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
+  const isPlan = action.action_type === 'approve_production_plan';
+  const planItems = isPlan ? (action.payload.items as PlanItem[]) : [];
+  const [values, setValues] = useState<Record<string, string>>({});
+  const blank = planItems.some((i) => values[i.product_id] === '');
+  const changed = planItems.filter(
+    (i) => values[i.product_id] !== undefined && Number(values[i.product_id]) !== i.suggested_qty,
+  );
   const noteOk = note.trim().length >= 5;
 
   async function decide(kind: 'approve' | 'reject') {
@@ -65,11 +74,24 @@ export function ApprovalCard({
     try {
       await api(`/api/approvals/${action.id}/${kind}`, {
         method: 'POST',
-        body: JSON.stringify(kind === 'reject' ? { note: note.trim() } : {}),
+        body: JSON.stringify(
+          kind === 'reject'
+            ? { note: note.trim() }
+            : changed.length
+              ? {
+                  items: changed.map((i) => ({
+                    product_id: i.product_id,
+                    qty: Number(values[i.product_id]),
+                  })),
+                }
+              : {},
+        ),
       });
       toast.show(
         kind === 'approve'
-          ? 'Disetujui dan dijalankan.'
+          ? isPlan
+            ? 'Rencana disetujui. Karyawan bisa melihatnya sekarang.'
+            : 'Disetujui dan dijalankan.'
           : 'Ditolak. Agent akan menyusun ulang rencananya.',
       );
       setRejecting(false);
@@ -86,7 +108,7 @@ export function ApprovalCard({
     }
   }
 
-  const decidedInfo = action.status !== 'pending' && action.decided_at && (
+  const decidedInfo = !['pending', 'expired'].includes(action.status) && action.decided_at && (
     <p className="text-xs text-ink-500">
       {action.status === 'rejected' ? 'Ditolak' : 'Disetujui'} oleh{' '}
       {action.decided_by_name ?? 'pemilik'}, {formatDateTime(action.decided_at)}
@@ -119,7 +141,24 @@ export function ApprovalCard({
       {showInstruction && action.instruction && (
         <p className="mb-3 text-xs text-ink-500">Dari instruksi: “{action.instruction}”</p>
       )}
-      <ActionDetails action={action} />
+      {action.status === 'pending' && action.orders_changed && (
+        <div className="mb-3">
+          <Notice tone="warning">
+            Ada pesanan yang masuk atau berubah setelah rencana ini disusun. Tolak dengan alasan
+            “susun ulang, ada pesanan baru”, atau koreksi jumlahnya sendiri.
+          </Notice>
+        </div>
+      )}
+      <ActionDetails
+        action={action}
+        values={action.status === 'pending' ? values : undefined}
+        onChange={
+          isPlan && isOwner && action.status === 'pending'
+            ? (id, v) => setValues((s) => ({ ...s, [id]: v }))
+            : undefined
+        }
+        disabled={!!busy || rejecting}
+      />
 
       <div className="mt-4">
         <p className="text-sm font-semibold text-ink-700">
@@ -134,6 +173,12 @@ export function ApprovalCard({
         <>
           <p className="mt-4 rounded-xl bg-canvas px-3 py-2 text-sm text-ink-900">
             <strong>Dampak:</strong> {meta.impact}
+            {action.expires_at && (
+              <span className="mt-1 block text-ink-700">
+                Berlaku sampai {formatDateTime(action.expires_at)}. Setelah itu kedaluwarsa dan
+                tidak pernah disetujui otomatis.
+              </span>
+            )}
           </p>
           {rejecting && (
             <div className="mt-4">
@@ -148,7 +193,9 @@ export function ApprovalCard({
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Contoh: Budget maksimal Rp500.000"
+                placeholder={
+                  isPlan ? 'Contoh: modal maksimal Rp400.000' : 'Contoh: Budget maksimal Rp500.000'
+                }
                 maxLength={500}
                 autoFocus
               />
@@ -184,9 +231,9 @@ export function ApprovalCard({
                 <Button
                   onClick={() => void decide('approve')}
                   loading={busy === 'approve'}
-                  disabled={!isOwner || !!busy}
+                  disabled={!isOwner || !!busy || blank}
                 >
-                  {meta.approveLabel}
+                  {changed.length ? `Setujui dengan ${changed.length} koreksi` : meta.approveLabel}
                 </Button>
               </>
             )}
@@ -200,6 +247,9 @@ export function ApprovalCard({
       ) : (
         <div className="mt-4 space-y-1 border-t border-border pt-3">
           {decidedInfo}
+          {action.status === 'expired' && (
+            <p className="text-sm text-ink-700">{action.decision_note}</p>
+          )}
           {action.status === 'rejected' && action.decision_note && (
             <p className="text-sm text-ink-900">Alasan: “{action.decision_note}”</p>
           )}

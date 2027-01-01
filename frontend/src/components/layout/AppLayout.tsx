@@ -6,7 +6,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { Badge } from '../ui/Badge';
 import { Term } from '../ui/Term';
-import { NAV_ITEMS, type NavItem } from './nav';
+import { NAV_ITEMS, navFor, type NavItem } from './nav';
 import { usePending } from '../../features/approvals/pending-context';
 import { PendingProvider } from '../../features/approvals/PendingProvider';
 import { SettingsModal } from './SettingsModal';
@@ -66,6 +66,8 @@ function SideNavLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
  * tetap ditandai latar dan aria-current.
  */
 function SideNav({ collapsed }: { collapsed: boolean }) {
+  const { me } = useAuth();
+  const items = navFor(me?.user.role);
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const [rail, setRail] = useState<{ y: number; h: number } | null>(null);
@@ -108,7 +110,7 @@ function SideNav({ collapsed }: { collapsed: boolean }) {
       >
         <span className="h-6 w-1 rounded-r-md bg-primary-600" />
       </span>
-      {NAV_ITEMS.map((item) => (
+      {items.map((item) => (
         <div key={item.to} className="contents">
           {item.group && !collapsed && (
             <p
@@ -237,6 +239,8 @@ export function AppLayout() {
 }
 
 function AppLayoutInner() {
+  const { me } = useAuth();
+  const role = me?.user.role;
   const { count: PENDING_COUNT } = usePending();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -354,29 +358,31 @@ function AppLayoutInner() {
         aria-label="Menu utama"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-surface lg:hidden"
       >
-        {NAV_ITEMS.filter((i) => i.mobile).map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600 ${
-                  isActive ? 'text-primary-700' : 'text-ink-500'
-                }`
-              }
-            >
-              <Icon size={20} aria-hidden />
-              <span>{item.label}</span>
-              {item.showPendingBadge && PENDING_COUNT > 0 && (
-                <span
-                  className="absolute right-[calc(50%-20px)] top-1.5 h-2.5 w-2.5 rounded-full bg-accent-500"
-                  aria-hidden
-                />
-              )}
-            </NavLink>
-          );
-        })}
+        {navFor(role)
+          .filter((i) => role && i.mobile?.includes(role))
+          .map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600 ${
+                    isActive ? 'text-primary-700' : 'text-ink-500'
+                  }`
+                }
+              >
+                <Icon size={20} aria-hidden />
+                <span>{item.label}</span>
+                {item.showPendingBadge && PENDING_COUNT > 0 && (
+                  <span
+                    className="absolute right-[calc(50%-20px)] top-1.5 h-2.5 w-2.5 rounded-full bg-accent-500"
+                    aria-hidden
+                  />
+                )}
+              </NavLink>
+            );
+          })}
       </nav>
     </div>
   );

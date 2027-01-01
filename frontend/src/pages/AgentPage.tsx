@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { Notice } from '../components/ui/Notice';
 import { Textarea } from '../components/ui/Field';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -39,7 +40,9 @@ export default function AgentPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const history = useApi<{ data: AgentRunListItem[] }>('/api/agent/runs?limit=15');
-  const quota = useApi<{ data: { limit: number; remaining: number } }>('/api/agent/quota');
+  const quota = useApi<{
+    data: { limit: number; remaining: number; mode: 'gemini' | 'simulasi' | 'offline' };
+  }>('/api/agent/quota');
   const { reload: reloadQuota } = quota;
   const runId = params.get('run') ?? history.data?.data[0]?.id ?? null;
   const detail = useApi<{ data: AgentRunDetail }>(runId ? `/api/agent/runs/${runId}` : null);
@@ -72,6 +75,14 @@ export default function AgentPage() {
     if (!active) reloadHistory();
   }, [active, reloadHistory]);
 
+  // Layanan gratis tertidur bila lama tidak dipakai: cek ulang sampai bangun
+  const offline = quota.data?.data.mode === 'offline';
+  useEffect(() => {
+    if (!offline) return;
+    const t = setInterval(reloadQuota, 15_000);
+    return () => clearInterval(t);
+  }, [offline, reloadQuota]);
+
   async function submit(e?: FormEvent) {
     e?.preventDefault();
     const text = instruction.trim();
@@ -101,11 +112,29 @@ export default function AgentPage() {
         title={<Term>Agent</Term>}
         description={
           <>
-            Beri instruksi tingkat tinggi. <Term>Agent</Term> menyusun rencana, memakai data usaha,
-            lalu meminta persetujuan Anda sebelum aksi penting.
+            Tulis kebutuhan besok dengan kalimat biasa. <Term>Agent</Term> menyusun rencana produksi
+            dari data usaha, lalu Anda yang memutuskan.
           </>
         }
       />
+
+      {quota.data?.data.mode === 'simulasi' && (
+        <div className="mb-4">
+          <Notice tone="warning">
+            <strong>Mode simulasi, bukan AI.</strong> Langkahnya tetap dan hanya mengenali kalimat
+            sederhana seperti “maksimal 150” atau “jangan buat bukhari”. Isi API key Gemini untuk
+            memakai <Term>agent</Term> sungguhan.
+          </Notice>
+        </div>
+      )}
+      {offline && (
+        <div className="mb-4">
+          <Notice tone="warning">
+            Layanan <Term>agent</Term> belum aktif. Bila baru dibuka, tunggu sekitar satu menit.
+            Sementara itu rencana bisa diisi sendiri di menu Produksi.
+          </Notice>
+        </div>
+      )}
 
       <Card className="mb-6 p-5">
         <form onSubmit={submit}>
@@ -125,7 +154,7 @@ export default function AgentPage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void submit();
             }}
-            placeholder="Contoh: Kenapa penjualan minggu ini turun, dan apa yang harus aku lakukan?"
+            placeholder="Contoh: besok ada tambahan 20 box isi 3 arem, dan tuna cukup 15 saja"
             maxLength={500}
             disabled={!isOwner}
           />

@@ -1,5 +1,6 @@
-import { formatNumber, formatRupiah } from '../../lib/format';
-import type { PendingAction } from '../../lib/types';
+import { formatFullDay, formatNumber, formatRupiah } from '../../lib/format';
+import type { PendingAction, PlanSuggestion } from '../../lib/types';
+import { PlanNotes, PlanTable } from '../production/PlanTable';
 
 type Any = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -8,6 +9,8 @@ const n = (v: unknown) => Number(v ?? 0);
 export function ActionTitle({ action: a }: { action: PendingAction }) {
   const p = a.payload as Any;
   switch (a.action_type) {
+    case 'approve_production_plan':
+      return <>Produksi {formatFullDay(String(p.target_date))}</>;
     case 'send_po': {
       const s = p.supplier as Any;
       return (
@@ -30,8 +33,36 @@ export function ActionTitle({ action: a }: { action: PendingAction }) {
 }
 
 /** Isi aksi dengan angka yang dihitung server (bukan angka dari LLM). */
-export function ActionDetails({ action }: { action: PendingAction }) {
+export function ActionDetails({
+  action,
+  values,
+  onChange,
+  disabled,
+}: {
+  action: PendingAction;
+  /** Koreksi jumlah oleh pemilik (hanya rencana produksi yang masih menunggu). */
+  values?: Record<string, string>;
+  onChange?: (productId: string, v: string) => void;
+  disabled?: boolean;
+}) {
   const p = action.payload as Any;
+  if (action.action_type === 'approve_production_plan') {
+    const plan = action.payload as unknown as PlanSuggestion;
+    const final = (action.result?.items ?? []) as { product_id: string; final_qty: number }[];
+    return (
+      <div className="flex flex-col gap-4">
+        <PlanNotes orders={plan.orders} warnings={onChange ? plan.warnings : undefined} />
+        <PlanTable
+          items={plan.items}
+          values={
+            values ?? Object.fromEntries(final.map((i) => [i.product_id, String(i.final_qty)]))
+          }
+          onChange={onChange}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
   if (action.action_type === 'send_po') {
     const items = (p.items as Any[]) ?? [];
     return (

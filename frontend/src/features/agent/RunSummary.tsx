@@ -1,4 +1,11 @@
-import { FileText, Hand, Loader2, Package, TicketPercent } from '../../components/icons';
+import {
+  ClipboardList,
+  FileText,
+  Hand,
+  Loader2,
+  Package,
+  TicketPercent,
+} from '../../components/icons';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
@@ -42,6 +49,7 @@ function SummaryText({ text }: { text: string }) {
 type Artifact = { type: string; id: string };
 
 const ARTIFACT: Record<string, { label: string; to: string; icon: typeof FileText }> = {
+  plan: { label: 'Rencana produksi', to: '/produksi', icon: ClipboardList },
   po: { label: 'Draf PO', to: '/supplier', icon: Package },
   promo: { label: 'Draf promo', to: '/produk', icon: TicketPercent },
   pending_action: { label: 'Permintaan persetujuan', to: '/persetujuan', icon: Hand },

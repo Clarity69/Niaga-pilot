@@ -1,5 +1,7 @@
 # PRD — NiagaPilot
 
+> Dokumen rancangan awal. Lingkup terbaru (1 Jan 2027, rencana produksi harian) ada di `README.md`.
+
 > Product Requirements Document
 > Nama produk sementara: **NiagaPilot** (boleh diganti; ganti juga di semua dokumen).
 > Kompetisi: Tech League 2026 — cabang Software Development (GDG on Campus IPB).

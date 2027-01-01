@@ -1,0 +1,60 @@
+# Blueprint Render untuk API dan layanan agent. Langkah lengkap: docs/DEPLOY.md
+# `sync: false` = nilainya diisi di dashboard Render, tidak pernah ditulis di repository.
+services:
+  - type: web
+    name: niagapilot-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend/api
+    # --prod=false: TypeScript dibutuhkan saat build walau NODE_ENV=production
+    buildCommand: npx --yes pnpm@10 install --frozen-lockfile --prod=false && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: LEGACY_FEATURES
+        value: 'false'
+      - key: INTERNAL_TOKEN
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: niagapilot-ai
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend/ai
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LEGACY_FEATURES
+        value: 'false'
+      - key: INTERNAL_TOKEN
+        fromService:
+          name: niagapilot-api
+          type: web
+          envVarKey: INTERNAL_TOKEN
+      - key: LLM_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: API_INTERNAL_URL
+        sync: false
