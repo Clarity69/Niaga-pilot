@@ -2,7 +2,7 @@ import { Bot, History, Lock, Send } from '../components/icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { ComposerLoader } from '@/components/application/composer-loader/composer-loader';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/segmented-tabs';
 import {
   Table,
   TableBody,

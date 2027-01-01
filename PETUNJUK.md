@@ -74,7 +74,7 @@ Halaman masuk punya tombol satu klik. Kata sandinya sama untuk ketiganya, diceta
 1. **Kasir.** Sentuh beberapa produk, pilih pembayaran, isi uang diterima, simpan. Kembalian tampil besar.
 2. **Pesanan.** Catat Snack Box untuk hari buka berikutnya: jumlah box, isi per varian, total, uang muka.
 3. **Produksi.** Isi kolom Tambah bila ada yang dibuat lagi hari ini.
-4. **Produksi > Tutup hari.** Hitung sisa layak jual dan yang dibuang. Selisih dari catatan langsung terlihat.
+4. **Produksi > Tutup hari.** Hitung sisa layak jual dan yang dibuang. Angka catatan dan selisihnya baru muncul setelah hitungan diisi, supaya hitungannya jujur.
 
 **Sebagai pemilik**
 
