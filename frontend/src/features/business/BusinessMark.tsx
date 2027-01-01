@@ -1,18 +1,10 @@
 import { useMode } from '../../theme/useMode';
 
 /**
- * Logo usaha (bila tersedia) untuk sidebar dan halaman lain. File logo resmi dari pemilik usaha
- * (dipakai dengan izin) ada di public/brand sebagai WebP. Mode gelap memakai versi dengan hijau
- * yang lebih terang (file terpisah, bukan filter CSS) agar tetap terbaca di latar gelap.
+ * Logo usaha (bila tersedia) untuk sidebar dan halaman lain. File logo disimpan di public/brand,
+ * dengan versi terpisah untuk mode gelap.
  */
-const LOGOS: Record<string, { light: string; dark: string; width: number; height: number }> = {
-  'hugo rumah arem arem': {
-    light: '/brand/hugo-logo.webp',
-    dark: '/brand/hugo-logo-dark.webp',
-    width: 480,
-    height: 242,
-  },
-};
+const LOGOS: Record<string, { light: string; dark: string; width: number; height: number }> = {};
 
 /** Menampilkan logo usaha; bila usaha belum punya logo, tampilkan `fallback`. */
 export function BusinessMark({

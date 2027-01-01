@@ -37,7 +37,7 @@ SEED = 2027
 DAYS = 60
 TZ = ZoneInfo("Asia/Makassar")
 BUSINESS_ID = "5a1d0000-0000-4000-8000-000000000027"
-BUSINESS = {"id": BUSINESS_ID, "name": "Rumah Arem Contoh", "city": "Bontang"}
+BUSINESS = {"id": BUSINESS_ID, "name": "Warung Arem Bu Sari", "city": "Bontang"}
 
 ACCOUNTS = {
     "owner": ("pemilik.demo@example.com", "Sari (Pemilik)", "owner"),
@@ -304,7 +304,26 @@ def load_env() -> tuple[str, str, str]:
     return url.rstrip("/"), key, password
 
 
-def push(assume_yes: bool) -> None:
+ACTIVE_WINDOW = timedelta(minutes=30)
+
+
+def has_recent_activity(client, now: datetime) -> bool:
+    """Ada yang sedang mencoba demo? Agent belum selesai, atau ada aksi tercatat, dalam 30 menit terakhir."""
+    since = f"gte.{(now - ACTIVE_WINDOW).isoformat()}"
+    for table, extra in (
+        ("agent_runs", {"updated_at": since, "status": "in.(planning,running,awaiting_approval)"}),
+        ("audit_logs", {"created_at": since}),
+    ):
+        res = client.get(f"/rest/v1/{table}", params={"select": "id", "limit": "1", "business_id": f"eq.{BUSINESS_ID}", **extra})
+        # Gagal memeriksa: berhenti, jangan menebak bahwa demo sedang tidak dipakai
+        if res.status_code >= 400:
+            sys.exit(f"Gagal memeriksa aktivitas demo: {res.status_code} {res.text[:300]}")
+        if res.json():
+            return True
+    return False
+
+
+def connect():
     import httpx
 
     url, key, password = load_env()
@@ -313,6 +332,16 @@ def push(assume_yes: bool) -> None:
         headers["Authorization"] = f"Bearer {key}"
     client = httpx.Client(base_url=url, headers=headers, timeout=httpx.Timeout(60, connect=15),
                           transport=httpx.HTTPTransport(retries=3))
+    return client, password
+
+
+def push(assume_yes: bool, skip_if_active: bool = False, connection=None, now: datetime | None = None) -> None:
+    import httpx
+
+    client, password = connection or connect()
+    if skip_if_active and has_recent_activity(client, now or datetime.now(TZ)):
+        print("Reset dilewati: demo dipakai dalam 30 menit terakhir.")
+        return
 
     def send(method: str, path: str, what: str, **kw) -> httpx.Response:
         for attempt in range(4):
@@ -331,7 +360,7 @@ def push(assume_yes: bool) -> None:
         sys.exit(f"Gagal {what}: koneksi ke Supabase terus terputus.")
 
     found = send("GET", "/rest/v1/businesses", "memeriksa database", params={"id": f"eq.{BUSINESS_ID}", "select": "name"}).json()
-    print(f"Proyek Supabase: {url}")
+    print(f"Proyek Supabase: {client.base_url}")
     if found and not assume_yes:
         print(f'Data demo "{found[0]["name"]}" sudah ada. Semua order dan catatan di dalamnya akan DIHAPUS lalu diisi ulang.')
         if input("Ketik RESET untuk lanjut: ").strip() != "RESET":
@@ -386,8 +415,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="ringkasan saja")
     ap.add_argument("--ya", action="store_true", help="lewati konfirmasi reset data demo")
+    ap.add_argument("--skip-if-active", action="store_true", help="lewati bila demo dipakai dalam 30 menit terakhir")
     args = ap.parse_args()
     if args.dry_run:
         summarize(simulate({k: None for k in ACCOUNTS}))
     else:
-        push(args.ya)
+        push(args.ya, args.skip_if_active)

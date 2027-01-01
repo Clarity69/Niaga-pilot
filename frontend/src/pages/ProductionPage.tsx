@@ -4,7 +4,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
-import { Tabs } from '../components/ui/Tabs';
+import { TabBar } from '../components/ui/TabBar';
 import { HistoryTab } from '../features/production/HistoryTab';
 import { useApi } from '../hooks/useApi';
 import { useRefresh } from '../hooks/useRefresh';
@@ -25,7 +25,7 @@ export default function ProductionPage() {
         title="Produksi & Sisa"
         description="Catat jumlah jadi setiap pagi, lalu hitung sisanya saat tutup. Dari sini saran untuk besok dihitung."
       />
-      <Tabs<Tab>
+      <TabBar<Tab>
         label="Bagian produksi"
         value={tab}
         onChange={setTab}

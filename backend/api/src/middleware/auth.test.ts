@@ -14,7 +14,12 @@ function run(auth: AuthContext | undefined): unknown {
   return result;
 }
 
-const base = { userId: 'u1', businessId: 'b1', fullName: 'Tes' };
+const base = {
+  userId: 'u1',
+  businessId: 'b1',
+  fullName: 'Tes',
+  business: { id: 'b1', name: 'Usaha Tes', city: 'Bontang' },
+};
 
 test('owner lolos approval gate', () => {
   assert.equal(run({ ...base, role: 'owner' }), undefined);

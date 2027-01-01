@@ -142,7 +142,7 @@ tuliskan kata sandi _deployment_ demo di sini** supaya juri bisa masuk. Halaman 
 ### Data demo
 
 Seluruh data dibangkitkan [`supabase/seed/generate.py`](supabase/seed/generate.py): 60 hari penjualan, produksi,
-sisa, dan pesanan untuk usaha fiktif "Rumah Arem Contoh". Tidak ada transaksi, pelanggan, atau harga modal asli.
+sisa, dan pesanan untuk usaha fiktif "Warung Arem Bu Sari". Tidak ada transaksi, pelanggan, atau harga modal asli.
 
 ## 8. Lisensi & _acknowledgments_
 

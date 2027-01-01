@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { ReactNode } from 'react';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { percentChange } from '../../lib/format';
+import { Sparkline } from './Sparkline';
 
 interface Props {
   /** Tidak lagi digambar (angka berdiri sendiri), tetap diterima agar pemanggil tidak berubah. */
@@ -21,6 +22,8 @@ interface Props {
   href?: string;
   /** Nama halaman tujuan untuk label tombol panah, mis. "Penjualan". */
   hrefLabel?: string;
+  /** Nilai harian, terlama dulu, untuk grafik mini di kaki sel. */
+  series?: number[];
 }
 
 /**
@@ -38,6 +41,7 @@ export function KpiCard({
   emphasis = false,
   href,
   hrefLabel,
+  series,
 }: Props) {
   const change =
     current !== undefined && previous !== undefined ? percentChange(current, previous) : null;
@@ -108,6 +112,12 @@ export function KpiCard({
                 dari 7 hari sebelumnya
               </p>
             )
+          )}
+          {series && series.length > 1 && (
+            <Sparkline
+              series={series}
+              className={emphasis ? 'text-on-primary' : 'text-primary-600'}
+            />
           )}
         </>
       )}

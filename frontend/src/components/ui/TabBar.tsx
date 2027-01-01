@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export function Tabs<T extends string>({
+export function TabBar<T extends string>({
   label,
   value,
   onChange,

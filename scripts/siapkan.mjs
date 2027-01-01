@@ -193,7 +193,7 @@ Selesai.${llmKey ? '' : ' Mode agent: SIMULASI (tanpa AI). Jalankan skrip ini la
 Berikutnya:
   1. Siapkan database di SQL Editor Supabase, sekali saja:
      - proyek baru dan kosong   : supabase/semua-migrasi.sql
-     - proyek lama (9 migrasi)  : supabase/migrations/20270101000010_pos_produksi.sql
+     - proyek lama              : hanya migrasi yang belum pernah dijalankan (lihat PETUNJUK.md langkah 2)
   2. node scripts/isi-demo.mjs     mengisi data contoh
   3. node scripts/jalankan.mjs     lalu buka http://localhost:5173
 Kata sandi akun demo: ${demo}`);

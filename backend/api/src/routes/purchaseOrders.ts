@@ -1,13 +1,14 @@
 import { Router } from 'express';
+import { audit } from '../lib/audit.js';
 import { unwrap } from '../lib/db.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { idParam, parse } from '../lib/validate.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 export const purchaseOrdersRouter = Router();
 purchaseOrdersRouter.use(requireAuth);
 
-// Daftar PO (baca saja). PO dibuat oleh agent sebagai draf dan dikirim hanya setelah owner menyetujui (F7–F8).
+// PO dibuat oleh agent sebagai draf dan dikirim hanya setelah owner menyetujui (F7–F8).
 purchaseOrdersRouter.get('/', async (req, res) => {
   const rows = unwrap(
     await supabaseAdmin
@@ -38,4 +39,20 @@ purchaseOrdersRouter.get('/:id', async (req, res) => {
     'PO tidak ditemukan.',
   );
   res.json({ data: po });
+});
+
+// POST /api/purchase-orders/:id/receive — barang dari PO terkirim sudah datang (owner & staff).
+// Fungsi SQL-nya atomik: hanya 'sent' → 'received', jadi stok tidak bisa bertambah dua kali.
+purchaseOrdersRouter.post('/:id/receive', requireRole('owner', 'staff'), async (req, res) => {
+  const auth = req.auth!;
+  const { id } = parse(idParam, req.params);
+  const products = unwrap(
+    await supabaseAdmin.rpc('receive_purchase_order', {
+      p_business_id: auth.businessId,
+      p_user_id: auth.userId,
+      p_po_id: id,
+    }),
+  );
+  await audit(auth, 'po.received', { po_id: id, products });
+  res.json({ data: { po_id: id, status: 'received', products } });
 });

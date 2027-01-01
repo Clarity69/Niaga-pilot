@@ -20,7 +20,7 @@ Lalu buka terminal **di folder proyek ini** (yang berisi `README.md`). Di Window
 2. Buka **SQL Editor**, tempel **seluruh** isi berkas `supabase/semua-migrasi.sql`, tekan **Run** satu kali. Bila ada peringatan bahwa kueri bisa merusak data, lanjutkan, karena proyeknya masih kosong.
 3. Hasil yang benar: `Success. No rows returned`. Bila gagal, tidak ada yang berubah; jalankan lagi di proyek yang kosong.
 
-**Memakai database lama.** Bila proyek Supabase tim sudah memakai sembilan migrasi sebelumnya, jangan jalankan `semua-migrasi.sql`. Cukup jalankan `supabase/migrations/20270101000010_pos_produksi.sql` satu kali. Data lama tidak dihapus, dan data contoh masuk sebagai usaha terpisah dengan akun sendiri. Dua hal yang perlu diketahui:
+**Memakai database lama.** Bila proyek Supabase tim sudah berisi tabel NiagaPilot, jangan jalankan `semua-migrasi.sql`. Jalankan hanya berkas di `supabase/migrations/` yang belum pernah dijalankan, berurutan, masing-masing satu kali: `20261226000010_receive_po.sql` (lewati bila fungsi `receive_purchase_order` sudah ada di **Database > Functions**), lalu `20270101000010_pos_produksi.sql`. Data lama tidak dihapus, dan data contoh masuk sebagai usaha terpisah dengan akun sendiri. Dua hal yang perlu diketahui:
 
 - Versi aplikasi yang lama tidak bisa lagi menyimpan penjualan di database itu, jadi jangan lakukan bila versi lama masih dipakai atau sedang ditayangkan.
 - Buat cadangan dulu bila datanya penting.

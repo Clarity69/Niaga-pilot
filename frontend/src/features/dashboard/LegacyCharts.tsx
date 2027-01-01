@@ -14,7 +14,7 @@ export default function LegacyCharts() {
     <div className="mb-6 flex flex-col gap-6">
       <ChartCard
         title="Omzet per hari"
-        subtitle="7 hari terakhir"
+        subtitle="7 hari terakhir. Arahkan ke batang untuk melihat nilainya."
         height="h-64"
         loading={!week.data && !week.error}
         error={week.error}

@@ -7,7 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
-import { Tabs } from '../components/ui/Tabs';
+import { TabBar } from '../components/ui/TabBar';
 import { OrderActionModal } from '../features/orders/OrderActionModal';
 import { OrderFormModal } from '../features/orders/OrderFormModal';
 import { useApi } from '../hooks/useApi';
@@ -54,7 +54,7 @@ export default function OrdersPage() {
           </Button>
         }
       />
-      <Tabs
+      <TabBar
         label="Status pesanan"
         value={tab}
         onChange={setTab}

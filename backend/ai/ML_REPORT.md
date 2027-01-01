@@ -1,6 +1,6 @@
 # Laporan Model Klasifikasi Produk
 
-_Dibuat otomatis oleh `python -m app.ml.train` pada 2026-12-18 13:15 UTC. scikit-learn 1.10.0._
+_Dibuat otomatis oleh `python -m app.ml.train` pada 2026-12-26 04:32 UTC. scikit-learn 1.10.0._
 
 > **Catatan kejujuran:** seluruh data latih dan uji adalah **data sintetis**. Label dibuat dari aturan bisnis yang ditambah noise, sehingga metrik di bawah mengukur seberapa baik model meniru aturan tersebut, **bukan** akurasi terhadap perilaku pasar sungguhan. Validasi dengan data dan penilaian pemilik UMKM nyata diperlukan sebelum dipakai di luar demo.
 
@@ -102,6 +102,31 @@ Batas atas akurasi pada data uji pertama ±97% karena 3% labelnya sengaja dibali
 | `days_since_last_sale` | 0.033 |
 | `daily_cv` | 0.030 |
 | `margin` | 0.003 |
+
+## Pemeriksaan pada data demo (Warung Arem Bu Sari)
+
+Prediksi model sama dengan aturan pada **18 dari 18** produk demo (data demo dibuat oleh generator terpisah, `supabase/seed/generate.py`).
+
+| Produk | Aturan | Model | Keyakinan |
+| --- | --- | --- | --- |
+| Air Mineral | `stabil` | `stabil` | 0.87 |
+| Arem Abon Sapi | `stabil` | `stabil` | 0.91 |
+| Arem Sayur Wortel | `stabil` | `stabil` | 0.89 |
+| Arem Tempe Orek | `stabil` | `stabil` | 0.77 |
+| Es Coklat | `stabil` | `stabil` | 0.73 |
+| Kopi Hitam | `stabil` | `stabil` | 0.80 |
+| Kopi Susu Aren | `stabil` | `stabil` | 0.92 |
+| Pastel Ayam | `stabil` | `stabil` | 0.90 |
+| Risoles Mayo | `stabil` | `stabil` | 0.91 |
+| Tahu Bakso | `stabil` | `stabil` | 0.84 |
+| Teh Leci | `stabil` | `stabil` | 0.82 |
+| Teh Lemon | `stabil` | `stabil` | 0.83 |
+| Teh Manis | `stabil` | `stabil` | 0.63 |
+| Kopi Susu Pandan | `lambat` | `lambat` | 0.98 |
+| Matcha Susu | `lambat` | `lambat` | 0.98 |
+| Paket Kotak Arisan | `lambat` | `lambat` | 0.97 |
+| Arem Ayam Suwir | `berisiko_habis` | `berisiko_habis` | 0.96 |
+| Arem Tongkol Balado | `berisiko_habis` | `berisiko_habis` | 0.96 |
 
 ## Keterbatasan
 

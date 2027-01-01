@@ -9,6 +9,8 @@ export interface AuthContext {
   businessId: string;
   role: Role;
   fullName: string;
+  /** Ikut dimuat bersama profil (satu query) untuk GET /api/me. */
+  business: { id: string; name: string; city: string };
 }
 
 // Menambahkan `req.auth` ke tipe Request Express.
@@ -32,17 +34,21 @@ async function loadProfile(userId: string): Promise<AuthContext> {
 
   const { data, error } = await supabaseAdmin
     .from('profiles')
-    .select('business_id, role, full_name')
+    .select('business_id, role, full_name, business:businesses (id, name, city)')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
-  if (!data?.business_id) throw new HttpError(403, 'Akun ini belum terhubung ke usaha mana pun.');
+  // Relasi many-to-one: Supabase mengembalikan satu objek (tipe longgar tanpa generated types).
+  const business = data?.business as unknown as AuthContext['business'] | null;
+  if (!data?.business_id || !business)
+    throw new HttpError(403, 'Akun ini belum terhubung ke usaha mana pun.');
 
   const value: AuthContext = {
     userId,
     businessId: data.business_id,
     role: data.role,
     fullName: data.full_name,
+    business,
   };
   profileCache.set(userId, { value, expires: Date.now() + PROFILE_TTL_MS });
   return value;

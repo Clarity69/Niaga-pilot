@@ -23,6 +23,7 @@ import type {
   ProductionToday,
   StockoutRow,
   TopProduct,
+  TrendPoint,
 } from '../lib/types';
 
 const LegacyCharts = lazy(() => import('../features/dashboard/LegacyCharts'));
@@ -96,6 +97,7 @@ function OwnerDashboard() {
   const { count } = usePending();
   const day = useApi<{ data: ProductionToday }>('/api/production/today');
   const summary = useApi<{ data: AnalyticsSummary }>('/api/analytics/summary?days=7');
+  const week = useApi<{ data: TrendPoint[] }>('/api/analytics/trend?days=7');
   const history = useApi<{ data: ProductionDay[] }>('/api/production/history?days=7');
   const top = useApi<{ data: TopProduct[] }>('/api/analytics/top-products?days=7&limit=6');
   const stockout = useApi<{ data: StockoutRow[] }>('/api/analytics/stockout?days=14');
@@ -165,6 +167,7 @@ function OwnerDashboard() {
             value={s && formatRupiah(Number(s.revenue))}
             current={s && Number(s.revenue)}
             previous={s && Number(s.revenue_prev)}
+            series={week.data?.data.map((d) => Number(d.revenue))}
           />
           <KpiCard
             icon={Receipt}
@@ -173,6 +176,7 @@ function OwnerDashboard() {
             value={s && formatNumber(s.transactions)}
             current={s?.transactions}
             previous={s?.transactions_prev}
+            series={week.data?.data.map((d) => Number(d.transactions))}
           />
           <KpiCard
             icon={Package}

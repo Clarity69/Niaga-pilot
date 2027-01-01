@@ -1,7 +1,7 @@
 {
-  "model_version": "product-classifier-randomforest-20261218",
+  "model_version": "product-classifier-randomforest-20261226",
   "best_model": "RandomForest",
-  "trained_at": "2026-12-18 13:15 UTC",
+  "trained_at": "2026-12-26 04:32 UTC",
   "sklearn_version": "1.10.0",
   "dataset": {
     "n_catalogs": 300,
@@ -148,5 +148,115 @@
     "days_since_last_sale": 0.0326,
     "daily_cv": 0.0301,
     "margin": 0.0029
-  }
+  },
+  "demo": [
+    {
+      "name": "Air Mineral",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.87
+    },
+    {
+      "name": "Arem Abon Sapi",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.91
+    },
+    {
+      "name": "Arem Ayam Suwir",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.96
+    },
+    {
+      "name": "Arem Sayur Wortel",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.89
+    },
+    {
+      "name": "Arem Tempe Orek",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.77
+    },
+    {
+      "name": "Arem Tongkol Balado",
+      "rule": "berisiko_habis",
+      "model": "berisiko_habis",
+      "confidence": 0.96
+    },
+    {
+      "name": "Es Coklat",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.73
+    },
+    {
+      "name": "Kopi Hitam",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.8
+    },
+    {
+      "name": "Kopi Susu Aren",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.92
+    },
+    {
+      "name": "Kopi Susu Pandan",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Matcha Susu",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.98
+    },
+    {
+      "name": "Paket Kotak Arisan",
+      "rule": "lambat",
+      "model": "lambat",
+      "confidence": 0.97
+    },
+    {
+      "name": "Pastel Ayam",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.9
+    },
+    {
+      "name": "Risoles Mayo",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.91
+    },
+    {
+      "name": "Tahu Bakso",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.84
+    },
+    {
+      "name": "Teh Leci",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.82
+    },
+    {
+      "name": "Teh Lemon",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.83
+    },
+    {
+      "name": "Teh Manis",
+      "rule": "stabil",
+      "model": "stabil",
+      "confidence": 0.63
+    }
+  ]
 }
